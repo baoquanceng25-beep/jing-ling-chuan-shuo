@@ -24179,6 +24179,24 @@ html,body{height:100%;overflow:hidden;background:#1d2c4a}
 @media (orientation:landscape){
   #dgExitBtn{bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 }
+/* 音乐/音效/重开已收入设置，右上角空出来：下方工具栏整排上拉到
+   与地点/金币/碎片/时钟药丸同一排，小地图随之上移到工具栏下方，
+   不再与工具栏底边贴死重叠。工具栏宽度给左侧药丸留出固定间隙，
+   窄屏时药丸同步收紧，横向不相撞。 */
+.toolbar,body.lang-en .toolbar,body.lang-ja .toolbar{
+  top:calc(5px + env(safe-area-inset-top,0px));
+  width:min(54%,700px,calc(100% - 322px))}
+.minimap-btn{top:calc(64px + env(safe-area-inset-top,0px))}
+body.lang-en #ngPlusToolBtn>span:nth-child(2){font-size:8.5px;letter-spacing:-.5px}
+@container game (max-width:760px){
+  .topbar{gap:4px}
+  .pill{padding:2px 6px}
+  #stagePill{max-width:16cqw}
+}
+@media (orientation:portrait) and (max-width:900px){
+  .toolbar{top:5px}
+  .minimap-btn{top:64px}
+}
 </style>
 <script>
 /* 全屏舞台尺寸：visualViewport 实测可见宽高写入 --vis-w/--vis-h，
