@@ -2,7 +2,6 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
 <meta name="color-scheme" content="light" />
 <link rel="icon" href="data:," />
@@ -5038,6 +5037,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <span><i style="background:#2a7fd4"></i>人物</span>
         <span><i style="background:#7b3fa0"></i>龙窟</span>
         <span><i style="background:#c084fc"></i>传送门</span>
+        <span><i style="background:#ff9f1c"></i>挖宝</span>
       </div>
       <button class="big-btn" id="mapCloseBtn">关闭</button>
     </div>
@@ -9624,7 +9624,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   var npcs = [];
   var heldDir = null, autoPath = [], pendingTalk = null, graceSteps = 0;
   var encounterWarn = null; /* 遇怪预警：草丛晃动+感叹号，停步约0.85秒再进战斗 */
-  var navTarget = null, navFailSince = 0; /* 自动寻路目标（跨地图/遇怪后继续） */
+  var navTarget = null, navFailSince = 0, navRetryAt = 0; /* 自动寻路目标（跨地图/遇怪后继续） */
   var portalGuardUntil = 0, portalGuardFrom = null; /* 传送防回弹：刚到新图时，短时间内不触发回程门 */
   var followerPos = null; /* 领队精灵跟随位置（运行时，不存档） */
   var followerTrail = [], followerLastNow = 0; /* 玩家走过的轨迹点，跟随精灵沿轨迹跟 */
@@ -10039,7 +10039,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     if (id === "feed") openParty(false); /* 喂养入口只在队伍页，解锁后带去队伍页点「喂养」 */
     else if (id === "dailyAch" || id === "dailyExplore") openDaily();
     else if (id === "fishing") {
-      startAutoNav({ kind: "tile", map: "village", x: 5, y: 27, label: "小鱼池塘钓鱼" });
+      startAutoNav({ kind: "fish", map: "village", x: 5, y: 27, label: "小鱼池塘钓鱼" });
     }
     else if (id === "battleAdv") openParty(false);
     else if (id === "house" || id === "breed") openTown("house", { solo: true });
@@ -13510,9 +13510,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         ctx.beginPath(); ctx.arc(dx, dy, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       });
     }
-    if (navTarget && navTarget.map === curMapId()) {
-      var gx = (navTarget.x - cam.x) * TILE + TILE / 2;
-      var gy = (navTarget.y - cam.y) * TILE + TILE / 2;
+    if (navTarget) {
+      var navPt = navTarget.map === curMapId()
+        ? navTarget : portalWaypoint(navTarget.map);
+      var gx = navPt ? (navPt.x - cam.x) * TILE + TILE / 2 : -99;
+      var gy = navPt ? (navPt.y - cam.y) * TILE + TILE / 2 : -99;
       if (gx > -30 && gy > -30 && gx < canvas.width + 30 && gy < canvas.height + 30) {
         ctx.strokeStyle = "#ee1515"; ctx.lineWidth = 4;
         ctx.beginPath();
@@ -13540,51 +13542,60 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
   /* ---------- minimap + quest guide + env overlay ---------- */
   var lastMiniDraw = 0;
-  function objectiveTargets() {
-    if (!G) return [];
-    if (typeof DG !== "undefined" && DG) return [];
-    if (curMapId() !== "village") {
-      var gi = G.badges.length;
-      if (gi < GYMS.length && GYMS[gi].map === curMapId()) {
-        var leader = npcs.filter(function (n) { return n.id === GYMS[gi].id; })[0];
-        if (leader) return [{ x: leader.x, y: leader.y, label: GYMS[gi].title + GYMS[gi].leader }];
-      }
-      var destMap = gi < GYMS.length ? GYMS[gi].map : "village";
-      var wp2 = portalWaypoint(destMap);
-      if (wp2) return [{ x: wp2.x, y: wp2.y, label: "去" + MAPS[destMap].name + "的传送门" }];
-      var portal = Object.keys(PORTALS[curMapId()])[0].split(",");
-      return [{ x: +portal[0], y: +portal[1], label: "传送门" }];
+  /* 当前目标的地图指引：坐标与步数全部从 currentTarget() 派生，
+     和目标栏文字、自动前往用的是同一个目标对象，不再各算各的。
+     跨地图时指到朝目标地图的第一道传送门（下一段路），步数是走到
+     传送门的实际寻路步数；同地图步数是走到目标旁的实际寻路步数。 */
+  var guideCache = { key: "", dist: 0, at: 0 };
+  function routeSteps(tx, ty, standBeside) {
+    var targets = [{ x: tx, y: ty }];
+    if (standBeside || !walkable(tx, ty)) {
+      targets = ["up", "down", "left", "right"].map(function (d) {
+        return { x: tx + DIRS[d][0], y: ty + DIRS[d][1] };
+      }).filter(function (t) {
+        return walkable(t.x, t.y) && tileAt(t.x, t.y) !== "O";
+      });
     }
-    if (!G.flags.won && dragonGateOpen()) return [{ x: 11, y: 1, label: "龙窟石门" }];
-    if (G.flags.won || fragCount() >= 3) {
-      var gi2 = G.badges.length;
-      if (gi2 >= GYMS.length) return [];
-      if (GYMS[gi2].map === "village") return [{ x: 20, y: 30, label: GYMS[gi2].title + GYMS[gi2].leader }];
-      var pp = { beach: [17, 20], snow: [2, 20], cave: [20, 8], desert: [21, 20], volcano: [21, 20], sky: [21, 20] }[GYMS[gi2].map];
-      return [{ x: pp[0], y: pp[1], label: "去" + MAPS[GYMS[gi2].map].name + "打道馆" }];
-    }
-    if (!G.flags.chief) return [{ x: 10, y: 27, label: "村长爷爷" }];
-    if (G.flags.basket && !G.flags.basketDone && !G.fragments.fisher)
-      return [{ x: 7, y: 26, label: "渔夫老渔" }];
-    var list = [];
-    if (!G.fragments.trainer) list.push({ x: 18, y: 28, label: "训练家小飞" });
-    if (!G.fragments.forest) list.push({ x: 20, y: 12, label: "幽灵小王子" });
-    if (!G.fragments.fisher) {
-      if (G.flags.basket) list.push({ x: 7, y: 26, label: "渔夫老渔" });
-      else list.push({ x: BASKET_POS.x, y: BASKET_POS.y, label: "鱼篮" });
-    }
-    return list;
-  }
-  function nearestTarget() {
-    var list = objectiveTargets();
-    if (!list.length) return null;
-    var best = list[0], bestD = 1e9;
-    list.forEach(function (t) {
-      var d = Math.abs(t.x - G.pos.x) + Math.abs(t.y - G.pos.y);
-      if (d < bestD) { bestD = d; best = t; }
+    var best = null;
+    targets.forEach(function (t) {
+      var path = findPath(t.x, t.y);
+      if (path && (best == null || path.length < best)) best = path.length;
     });
-    best.dist = bestD;
     return best;
+  }
+  function guideTarget() {
+    if (!G || !G.started) return null;
+    if (typeof DG !== "undefined" && DG) return null;
+    var t = currentTarget();
+    if (!t) return null;
+    var gx = t.x, gy = t.y, label = t.label, cross = t.map !== curMapId();
+    if (cross) {
+      var wp = portalWaypoint(t.map);
+      if (!wp) return null;
+      gx = wp.x; gy = wp.y;
+      label = "去" + MAPS[t.map].name + "的传送门";
+    }
+    var manhattan = Math.abs(gx - G.pos.x) + Math.abs(gy - G.pos.y);
+    var dist = manhattan;
+    if (manhattan > 1) {
+      var key = curMapId() + ":" + G.pos.x + "," + G.pos.y + ">" +
+                gx + "," + gy + ":" + (t.npcId || t.kind);
+      /* 缓存 1 秒：堵路 NPC 让开后步数/可达状态能自己刷新 */
+      if (guideCache.key === key && performance.now() - guideCache.at < 1000)
+        dist = guideCache.dist;
+      else {
+        /* 无路可达就明说，不拿曼哈顿距离冒充步数 */
+        dist = routeSteps(gx, gy,
+          !cross && (t.kind === "npc" || t.kind === "basket"));
+        guideCache = { key: key, dist: dist, at: performance.now() };
+      }
+    }
+    return { x: gx, y: gy, label: label, dist: dist, unreachable: dist == null,
+             crossMap: cross, targetLabel: t.label, targetMap: t.map };
+  }
+  function objectiveTargets() {
+    var g = guideTarget();
+    return g ? [g] : [];
   }
   /* 遇怪预警：脚下草丛剧烈晃动 + 头顶感叹号 + 扩散圈，给玩家反应时间 */
   function drawEncounterWarn(cam, now) {
@@ -13740,8 +13751,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
   function drawGuideArrow(cam, now) {
     if (mode !== "world" || dialogue) return;
-    var t = nearestTarget();
-    if (!t || t.dist <= 1) return;
+    var t = guideTarget();
+    if (!t || (t.dist != null && t.dist <= 1)) return;
     var sx = (t.x - cam.x) * TILE + TILE / 2, sy = (t.y - cam.y) * TILE + TILE / 2;
     if (sx > 20 && sx < canvas.width - 20 && sy > 20 && sy < canvas.height - 20) return;
     var px = (G.pos.px - cam.x) * TILE + TILE / 2, py = (G.pos.py - cam.y) * TILE + TILE / 2;
@@ -13835,7 +13846,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       checkDailyReset();
       dailyDigSpots().forEach(function (s) {
         if (s.map === curMapId() && G.daily.dug.indexOf(digSpotId(s)) < 0)
-          dot(s.x, s.y, big ? 6 : 4, "#ffd23f");
+          dot(s.x, s.y, big ? 6 : 4, "#ff9f1c");
       });
     }
     dot(G.pos.px, G.pos.py, big ? 7.5 : 4.8, "#ee1515");
@@ -13898,7 +13909,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
          真想回去的，冷却过了再踩，或自动寻路站在门上等冷却结束会自动触发。 */
       if (portal && portal.to === portalGuardFrom && performance.now() < portalGuardUntil) return;
       if (portal && portal.to === "ember" && !emberUnlocked()) {
-        autoPath = []; pendingTalk = null; heldDir = null;
+        cancelAutoNav(true); heldDir = null;
         G.pos.x = 21; G.pos.y = 9; G.pos.px = 21; G.pos.py = 9;
         G.pos.fx = 21; G.pos.fy = 9; G.pos.tx = 21; G.pos.ty = 9; G.pos.dir = "down";
         runDialogue([say("火山岛传送门", "传送门还封着，门上浮着一行字：<b>集结群精灵打败魔龙后，火山岛开启</b>。岛上有残魂道馆和魔龙残魂，先去夺回传说之心吧。", "sys")]);
@@ -13958,38 +13969,52 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     if (pendingTalk) {
       var npc = pendingTalk; pendingTalk = null;
       if (Math.abs(npc.x - p.x) + Math.abs(npc.y - p.y) === 1) {
-        navTarget = null; navFailSince = 0; updateNavBtn();
+        navTarget = null; navFailSince = 0; navRetryAt = 0; updateNavBtn();
         talkTo(npc);
         return;
       }
-      if (!navTarget) return;
+      /* 点的 NPC 在走过去途中游走了：追到它现在的位置再对话，
+         不停在旧坐标发呆；实在追不到就明确提示。 */
+      if (!navTarget) {
+        if (npc.map === curMapId() && walkToTile(npc.x, npc.y, npc)) return;
+        toast("找不到去" + npc.name + "的路，先手动走近一点");
+        return;
+      }
     }
     if (navTarget) {
-      /* 传送/遇怪/对话结束后从这里续上寻路 */
+      /* 传送/遇怪/对话结束后从这里续上寻路。被游走 NPC 堵住时
+         每 300ms 重规划一次（不每帧跑 BFS），2.5 秒还不通才放弃，
+         给堵路的 NPC 让开的时间；放弃时明确说清去哪的路不通。 */
+      if (now < navRetryAt) return;
       var planned = planNavLeg();
-      if (planned && (autoPath.length || pendingTalk || !navTarget)) { navFailSince = 0; }
-      else if (!navFailSince) { navFailSince = now; }
-      else if (now - navFailSince > 2500) {
-        cancelAutoNav(true);
-        toast("找不到路，先手动走近一点再试自动前往");
+      if (planned && (autoPath.length || pendingTalk || !navTarget)) {
+        navFailSince = 0; navRetryAt = 0;
+      } else {
+        navRetryAt = now + 300;
+        if (!navFailSince) navFailSince = now;
+        else if (now - navFailSince > 2500) {
+          var failLabel = navTarget.label;
+          cancelAutoNav(true);
+          toast("找不到去" + failLabel + "的路，先手动走近一点再试自动前往");
+        }
       }
     }
   }
-  function findPath(tx, ty) {
+  function findPathBfs(tx, ty, avoidGrass) {
     var p = G.pos;
     if (!walkable(tx, ty)) return null;
     var key = function (x, y) { return x + "," + y; };
-    var prev = {}, seen = {}, queue = [{ x: p.x, y: p.y }];
+    var prev = {}, seen = {}, queue = [{ x: p.x, y: p.y }], head = 0;
     seen[key(p.x, p.y)] = true;
-    while (queue.length) {
-      var cur = queue.shift();
+    while (head < queue.length) {
+      var cur = queue[head++];
       if (cur.x === tx && cur.y === ty) {
         var path = [], node = cur;
         while (!(node.x === p.x && node.y === p.y)) {
           path.unshift(node);
           node = prev[key(node.x, node.y)];
         }
-        return path.length <= 60 ? path : null;
+        return path.length <= 240 ? path : null;
       }
       for (var dir in DIRS) {
         var nx = cur.x + DIRS[dir][0], ny = cur.y + DIRS[dir][1];
@@ -13997,6 +14022,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
            沙漠门(17,31)同在底行，旧版最短路第一步就踩回村门，自动前往
            火山在小鱼村↔海边死循环。 */
         if (!(typeof DG !== "undefined" && DG) && tileAt(nx, ny) === "O" &&
+            !(nx === tx && ny === ty)) continue;
+        /* 绕草版：草丛只许作为终点，不当过路格，少招惹野怪 */
+        if (avoidGrass && tileAt(nx, ny) === "," &&
             !(nx === tx && ny === ty)) continue;
         if (!seen[key(nx, ny)] && walkable(nx, ny)) {
           seen[key(nx, ny)] = true;
@@ -14006,6 +14034,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
     }
     return null;
+  }
+  function findPath(tx, ty) {
+    var shortest = findPathBfs(tx, ty, false);
+    if (!shortest || !shortest.length) return shortest;
+    /* 有不穿草丛的路且绕得不远（≤10 步）就走那条：自动寻路
+       沿路走，不横穿草原一路遇怪；绕太远才走最短路。 */
+    var dry = findPathBfs(tx, ty, true);
+    if (dry && dry.length <= shortest.length + 10) return dry;
+    return shortest;
   }
   function walkToTile(tx, ty, npc) {
     var targets = [{ x: tx, y: ty }];
@@ -14039,38 +14076,71 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     return { kind: "npc", npcId: id, map: n.map, x: n.x, y: n.y,
              label: label || n.name, desc: desc || "" };
   }
-  function mainQuestTargets() {
+  /* 主线目标的唯一数据源：按固定优先级排好的一份候选表。
+     currentTarget() 取第一项，同时驱动目标栏文字（text）、方向箭头、
+     步数、小地图标记和「自动前往」（label/坐标）；任务面板列出全部
+     候选供玩家自选，每张卡自带标签。优先级固定，不再挑最近的——
+     旧版目标文字只列碎片、自动前往却在碎片+道馆里挑最近，
+     于是文字写幽灵小王子、脚却跑去草系馆主青禾。
+     顺序：村长 → 还鱼篮 → 碎片（小飞 → 幽灵 → 鱼篮）→ 下一馆 → 龙窟 → 火山岛。 */
+  function orderedMainTargets() {
     if (!G) return [];
-    var list = [];
+    var list = [], n = fragCount();
+    function add(t, text) { if (t) { t.text = text; list.push(t); } }
     if (!G.flags.chief)
-      list.push(npcNavTarget("chief", "村长爷爷", "先聊聊，了解魔龙和传说碎片 · 小鱼村"));
-    if (!G.flags.won && dragonGateOpen()) {
-      list.push({ kind: "cave", map: "village", x: 11, y: 1,
-                  label: "龙窟石门", desc: "传说碎片和七枚传说印记都齐了，集结群精灵去北山龙窟打魔龙（Lv." + bossLvFor() + "）· 北山道" });
-    } else if (!G.flags.won) {
+      add(npcNavTarget("chief", "村长爷爷", "先聊聊，了解魔龙和传说碎片 · 小鱼村"),
+          "先和北边的村长爷爷聊聊");
+    if (!G.flags.won) {
+      if (G.flags.basket && !G.flags.basketDone && !G.fragments.fisher)
+        add(npcNavTarget("fisher", "渔夫老渔", "把鱼篮还给他，换传说碎片 · 小鱼池塘"),
+            "把鱼篮还给池塘边的渔夫老渔（传说碎片 " + n + "/3）");
       if (!G.fragments.trainer)
-        list.push(npcNavTarget("trainer", "训练家小飞", "打赢他拿传说碎片（伙伴 Lv.10，练到 Lv.6–8 更稳）· 阳光草原"));
+        add(npcNavTarget("trainer", "训练家小飞", "打赢他拿传说碎片（伙伴 Lv.10，练到 Lv.6–8 更稳）· 阳光草原"),
+            "碎片 " + n + "/3：先找训练家小飞（Lv.10）");
       if (!G.fragments.forest)
-        list.push(npcNavTarget("ghost", "幽灵小王子", "打赢它拿传说碎片（Lv.16，建议第一枚印记后再来）· 迷雾森林东边"));
-      if (!G.fragments.fisher) {
-        if (G.flags.basket)
-          list.push(npcNavTarget("fisher", "渔夫老渔", "把鱼篮还给他，换传说碎片 · 小鱼池塘"));
+        add(npcNavTarget("ghost", "幽灵小王子", "打赢它拿传说碎片（Lv.16，建议第一枚印记后再来）· 迷雾森林东边"),
+            "碎片 " + n + "/3：先找幽灵小王子（Lv.16）");
+      if (!G.fragments.fisher && !G.flags.basket) {
+        if (G.flags.basketDone)
+          add(npcNavTarget("fisher", "渔夫老渔", "把鱼篮还给他，换传说碎片 · 小鱼池塘"),
+              "碎片 " + n + "/3：先找渔夫老渔");
         else
-          list.push({ kind: "basket", map: "village", x: BASKET_POS.x, y: BASKET_POS.y,
-                      label: "老渔的鱼篮", desc: "在西边森林空地上，闪闪发光（路上野怪约 Lv.5–10）· 迷雾森林" });
+          add({ kind: "basket", map: "village", x: BASKET_POS.x, y: BASKET_POS.y,
+                label: "老渔的鱼篮", desc: "在西边森林空地上，闪闪发光（路上野怪约 Lv.5–10）· 迷雾森林" },
+              "碎片 " + n + "/3：先帮老渔找鱼篮（西边森林）");
       }
     }
     if (G.badges.length < GYMS.length) {
       var gym = GYMS[G.badges.length];
-      list.push(npcNavTarget(gym.id, gym.title + gym.leader,
-        "挑战道馆拿" + gym.badge + "（馆主伙伴 Lv." + gym.lv + " · 传说印记 " + G.badges.length + "/7）· " + MAPS[gym.map].name));
+      add(npcNavTarget(gym.id, gym.title + gym.leader,
+        "挑战道馆拿" + gym.badge + "（馆主伙伴 Lv." + gym.lv + " · 传说印记 " + G.badges.length + "/7）· " + MAPS[gym.map].name),
+        G.flags.won
+          ? "继续挑战道馆（印记 " + G.badges.length + "/7）：下一馆" + gym.title + gym.leader + "（Lv." + gym.lv + "）"
+          : n >= 3
+            ? "碎片齐了，还差印记 " + G.badges.length + "/7：下一馆" + gym.title + gym.leader + "（Lv." + gym.lv + "）"
+            : "下一馆" + gym.title + gym.leader + "（Lv." + gym.lv + " · 印记 " + G.badges.length + "/7）");
     }
+    if (!G.flags.won && dragonGateOpen())
+      add({ kind: "cave", map: "village", x: 11, y: 1, label: "龙窟石门",
+            desc: "传说碎片和七枚传说印记都齐了，集结群精灵去北山龙窟打魔龙（Lv." + bossLvFor() + "）· 北山道" },
+          "去北山龙窟打" + (G.ngPlus > 0 ? "魔龙表哥" : "魔龙") + "（Lv." + bossLvFor() + "）");
     if (emberUnlocked() && !G.flags.emberBossWon) {
-      list.push(G.flags.emberGymWon
-        ? npcNavTarget("ember_boss", "魔龙残魂", "火山岛岛北祭坛 · 残魂 Boss")
-        : npcNavTarget("gym_ember", "残魂馆主熔心", "火山岛新道馆，赢了才能挑战魔龙残魂 · 火山岛"));
+      if (G.flags.emberGymWon)
+        add(npcNavTarget("ember_boss", "魔龙残魂", "火山岛岛北祭坛 · 残魂 Boss"),
+            "去火山岛北祭坛打魔龙残魂");
+      else
+        add(npcNavTarget("gym_ember", "残魂馆主熔心", "火山岛新道馆，赢了才能挑战魔龙残魂 · 火山岛"),
+            "先打残魂道馆馆主熔心（天空城东传送门）");
     }
-    return list.filter(Boolean);
+    return list;
+  }
+  function mainQuestTargets() { return orderedMainTargets(); }
+  /* 当前目标：候选表第一项。目标完成（碎片/印记/对话结算）后
+     下一次读取自动切到下一项，目标栏与自动前往永远同源。 */
+  function currentTarget() {
+    if (!G || !G.started) return null;
+    var list = orderedMainTargets();
+    return list.length ? list[0] : null;
   }
   function placeTargets() {
     return [
@@ -14106,7 +14176,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       var far = G.pos.y > 16
         ? { x: 11, y: curMapId() === "village" ? 1 : 3, label: "往北散步（攒步数）" }
         : { x: 11, y: 30, label: "往南散步（攒步数）" };
-      return { kind: "tile", map: curMapId(), x: far.x, y: far.y, label: far.label, desc: "" };
+      return { kind: "steps", map: curMapId(), x: far.x, y: far.y, label: far.label, desc: "" };
     }
     if (task.id === "gym") {
       if (G.badges.length < GYMS.length) {
@@ -14127,37 +14197,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     return null;
   }
-  function approxNavDist(t) {
-    var d = Math.abs(t.x - G.pos.x) + Math.abs(t.y - G.pos.y);
-    if (t.map !== curMapId())
-      d += (curMapId() === "village" || t.map === "village") ? 35 : 70;
-    return d;
-  }
   function primaryNavTarget() {
-    if (!G || !G.started) return null;
-    var list = mainQuestTargets();
-    if (!list.length) return null;
-    /* 目标栏「自动前往」必须和目标栏文字是同一个目标，不能在全部主线里挑最近的：
-       还没找村长时幽灵小王子离得近，旧版就跳过村长直接跑去找幽灵了。
-       有明确先后顺序的阶段只留该阶段的目标；碎片和下一馆并行阶段才挑最近的。 */
-    function only(pred) {
-      var f = list.filter(pred);
-      return f.length ? f : null;
-    }
-    var gymId = G.badges.length < GYMS.length ? GYMS[G.badges.length].id : null;
-    var stage = null;
-    if (!G.flags.chief) stage = only(function (t) { return t.npcId === "chief"; });
-    else if (!G.flags.won && dragonGateOpen()) stage = only(function (t) { return t.kind === "cave"; });
-    else if (gymId && (G.flags.won || fragCount() >= 3))
-      stage = only(function (t) { return t.npcId === gymId; });
-    else if (G.flags.basket && !G.flags.basketDone && !G.fragments.fisher)
-      stage = only(function (t) { return t.npcId === "fisher"; });
-    else if (G.flags.won)
-      stage = only(function (t) { return t.npcId === "gym_ember" || t.npcId === "ember_boss"; });
-    var pool = stage || list;
-    var best = pool[0];
-    pool.forEach(function (t) { if (approxNavDist(t) < approxNavDist(best)) best = t; });
-    return best;
+    return currentTarget();
   }
   function updateNavBtn() {
     var btn = $("autoNavBtn");
@@ -14177,12 +14218,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
   function cancelAutoNav(silent) {
     var had = !!navTarget;
-    navTarget = null; navFailSince = 0; autoPath = []; pendingTalk = null;
+    navTarget = null; navFailSince = 0; navRetryAt = 0; autoPath = []; pendingTalk = null;
     updateNavBtn();
     if (had && !silent) toast("已停止自动寻路");
   }
   function finishAutoNav(action) {
-    navTarget = null; navFailSince = 0; autoPath = []; pendingTalk = null;
+    navTarget = null; navFailSince = 0; navRetryAt = 0; autoPath = []; pendingTalk = null;
     updateNavBtn();
     if (action) action();
   }
@@ -14260,6 +14301,42 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
       return walkToTile(11, 1, null);
     }
+    if (t.kind === "fish") {
+      if (p.x === t.x && p.y === t.y) {
+        finishAutoNav(function () { G.pos.dir = "left"; doFishing(); });
+        return true;
+      }
+      return walkToTile(t.x, t.y, null);
+    }
+    if (t.kind === "dig") {
+      var spot = digSpotAt(curMapId(), t.x, t.y);
+      if (!spot) {
+        finishAutoNav(function () { toast("这个埋宝点已经挖过啦，明天再来"); });
+        return true;
+      }
+      if (p.x === t.x && p.y === t.y) {
+        finishAutoNav(function () { doDig(spot); });
+        return true;
+      }
+      return walkToTile(t.x, t.y, null);
+    }
+    if (t.kind === "steps") {
+      if (p.x === t.x && p.y === t.y) {
+        checkDailyReset();
+        if ((G.daily.steps || 0) >= 250) {
+          finishAutoNav(function () { toast("步数攒够啦，去任务面板领奖励"); });
+          return true;
+        }
+        /* 没攒够就掉头往另一头走，来回散步直到达标（方向键可停） */
+        t.y = t.y > 16 ? (curMapId() === "village" ? 1 : 3) : 30;
+        t.label = t.y > 16 ? "往南散步（攒步数）" : "往北散步（攒步数）";
+      }
+      return walkToTile(t.x, t.y, null);
+    }
+    if (t.kind === "rare" && p.x === t.x && p.y === t.y) {
+      finishAutoNav(function () { toast("到啦，在附近草丛走动就能遇见今日稀有精灵"); });
+      return true;
+    }
     /* tile / grass / 到访区域 */
     if (p.x === t.x && p.y === t.y) {
       finishAutoNav(function () { toast("到达：" + t.label); });
@@ -14270,17 +14347,31 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function startAutoNav(target) {
     if (!target) { toast("暂时没有可自动前往的任务目标"); return false; }
     if (mode !== "world" || !G || !G.started) return false;
+    if (typeof DG !== "undefined" && DG) {
+      toast("秘境里不能自动前往，先退出秘境");
+      return false;
+    }
+    if (target.map === "ember" && !emberUnlocked()) {
+      toast("火山岛传送门还封着，打败魔龙后开启");
+      return false;
+    }
     if (dialogue) { toast("先聊完这段对话，再自动前往"); return false; }
     if (target.kind === "grass" && tileAt(G.pos.x, G.pos.y) === ",") {
       toast("已经在草丛里啦，走动就能遇怪");
       return false;
     }
-    navTarget = target; navFailSince = 0; heldDir = null;
+    navTarget = target; navFailSince = 0; navRetryAt = 0; heldDir = null;
     autoPath = []; pendingTalk = null;
     $("dailyOverlay").classList.remove("show");
     updateNavBtn();
-    planNavLeg();
-    if (navTarget && autoPath.length)
+    var planned = planNavLeg();
+    if (!planned && navTarget) {
+      /* 一开始就无路可达：立刻说清，不假装在寻路、不乱跑 */
+      cancelAutoNav(true);
+      toast("找不到去" + target.label + "的路，先手动走近一点再试自动前往");
+      return false;
+    }
+    if (navTarget)
       toast("自动前往：" + target.label + "（点方向键可停止）");
     return true;
   }
@@ -14446,34 +14537,10 @@ saveGame(); /* 跳过对话结算后立刻存 */
 
   /* ---------- HUD / objective ---------- */
   function objectiveText() {
-    if (!G) return "先选训练师和初始精灵出发吧";
-    if (G.flags.won) {
-      if (G.badges.length < GYMS.length) {
-        var leftGyms = GYMS.slice(G.badges.length).map(function (g) {
-          return g.map === "village" ? "小鱼村" : MAPS[g.map].name;
-        });
-        return "继续挑战道馆（印记 " + G.badges.length + "/7），还剩" + leftGyms.join("、");
-      }
-            if (!G.flags.emberBossWon) return G.flags.emberGymWon
-              ? "去火山岛北祭坛打魔龙残魂"
-              : "先打残魂道馆馆主熔心（天空城东传送门）";
-            return "自由探索，或点工具栏「二周目」再来一轮";
-    }
-    var n = fragCount();
-    if (n >= 3 && G.badges.length < GYMS.length) {
-      var gateGym = GYMS[G.badges.length];
-      return "碎片齐了，还差印记 " + G.badges.length + "/7：下一馆" + gateGym.title + gateGym.leader + "（Lv." + gateGym.lv + "）";
-    }
-    if (n >= 3) return "去北山龙窟打" + (G.ngPlus > 0 ? "魔龙表哥" : "魔龙") + "（Lv." + bossLvFor() + "）";
-    if (!G.flags.chief) return "先和北边的村长爷爷聊聊";
-    if (G.flags.basket && !G.flags.basketDone) return "把鱼篮还给池塘边的渔夫老渔（传说碎片 " + n + "/3）";
-    var left = [];
-    if (!G.fragments.trainer) left.push("小飞（Lv.10）");
-    if (!G.fragments.forest) left.push("幽灵小王子（Lv.16）");
-    if (!G.fragments.fisher) left.push("帮老渔找鱼篮");
-    var nextGym = G.badges.length < GYMS.length ? GYMS[G.badges.length] : null;
-    return "碎片 " + n + "/3：" + left.join("、")
-      + (nextGym ? "；下一馆" + nextGym.title + nextGym.leader + "（Lv." + nextGym.lv + "）" : "");
+    var t = currentTarget();
+    if (t) return t.text;
+    if (!G || !G.started) return "先选训练师和初始精灵出发吧";
+    return "自由探索，或点工具栏「二周目」再来一轮";
   }
   function updateHUD() {
     if (!G) return;
@@ -14504,8 +14571,11 @@ saveGame(); /* 跳过对话结算后立刻存 */
 $("questText").textContent = (typeof DG !== "undefined" && DG)
       ? dungeonQuestText() : (G.ngPlus? "": "") + objectiveText();
     updateNavBtn();
-    var guide = $("guideArrow"), target = (mode === "world" && !(typeof DG !== "undefined" && DG)) ? nearestTarget() : null;
-    if (target && target.dist > 0) {
+    var guide = $("guideArrow"), target = (mode === "world" && !(typeof DG !== "undefined" && DG)) ? guideTarget() : null;
+    if (target && target.unreachable) {
+      guide.innerHTML = "暂无可达路线";
+      guide.style.display = "";
+    } else if (target && target.dist > 0) {
       var ang = Math.atan2(target.y - G.pos.y, target.x - G.pos.x) * 180 / Math.PI;
       guide.innerHTML = '<span class="arr" style="transform:rotate(' + ang + 'deg)">➤</span>' +
         target.dist + "步";
@@ -19099,9 +19169,16 @@ switchInBattle(bestIdx, true);
     restoreCardScroll("dexOverlay", _dexScroll);
   }
   function openMap() {
-    var target = nearestTarget();
+    var target = guideTarget();
     $("mapTitle").textContent = MAPS[curMapId()].name;
-    $("mapSub").textContent = (target ? "最近目标：" + target.label + " · " + target.dist + "步 · " : "")
+    $("mapSub").textContent = (target
+      ? "当前目标：" + target.targetLabel
+        + (target.unreachable
+            ? " · 暂无可达路线 · "
+            : target.crossMap
+              ? "（在" + MAPS[target.targetMap].name + "）· 传送门" + target.dist + "步 · "
+              : " · " + target.dist + "步 · ")
+      : "")
       + "印记 " + G.badges.length + "/7";
     $("mapOverlay").classList.add("show");
     drawMinimap($("bigMapCanvas"), true, performance.now());
@@ -19269,10 +19346,13 @@ switchInBattle(bestIdx, true);
   /* ---------- 任务 UI：主线 / 每日 / 常去地点，都可自动前往 ---------- */
   function navCard(target) {
     var card = document.createElement("div"); card.className = "task-card";
-    var dist = approxNavDist(target);
+    var dist = target.map === curMapId()
+      ? routeSteps(target.x, target.y, target.kind === "npc" || target.kind === "basket")
+      : null;
     card.innerHTML = '<div class="grow"><div>' + esc(target.label) + '</div>' +
       '<div class="meta">' + esc(target.desc) +
-      (target.map !== curMapId() ? " · 在" + MAPS[target.map].name : " · 约" + dist + "步") +
+      (target.map !== curMapId() ? " · 在" + MAPS[target.map].name
+        : dist == null ? " · 暂无可达路线" : " · " + dist + "步") +
       '</div></div>';
     var btn = document.createElement("button");
     btn.className = "mini-btn primary";
@@ -19359,14 +19439,14 @@ normalizeGameFields(true); G.stats.dailyClaimed++;
         meta: rare.label + "草丛 · 20% · 同日只遇一次（钓鱼也算）" +
               (G.daily.rareCaught ? " · 已收服" : G.daily.rareSeen ? " · 今日已遇见，明天再来" : " · 未遇见"),
         target: (G.daily.rareSeen || G.daily.rareCaught) ? null
-          : { kind: "tile", map: rare.map, x: rare.x, y: rare.y, label: rare.label + "找稀有精灵" } });
+          : { kind: "rare", map: rare.map, x: rare.x, y: rare.y, label: rare.label + "找稀有精灵" } });
     else actCards.push(
       { title: "挖宝与每日稀有精灵", meta: unlockDef("dailyExplore").cond + "。" + unlockProgressText("dailyExplore"),
         target: null });
     if (isUnlocked("fishing")) actCards.push(
       { title: "池塘钓鱼（今日 " + G.daily.fishCount + "/8 竿）",
         meta: "面朝水面按A",
-        target: { kind: "tile", map: "village", x: 5, y: 27, label: "小鱼池塘钓鱼" } });
+        target: { kind: "fish", map: "village", x: 5, y: 27, label: "小鱼池塘钓鱼" } });
     else actCards.push(
       { title: "池塘钓鱼", meta: unlockDef("fishing").cond + "。" + unlockProgressText("fishing"),
         target: null });
@@ -19375,7 +19455,7 @@ normalizeGameFields(true); G.stats.dailyClaimed++;
       actCards.push({
         title: "挖宝：" + s.label + (dug ? "（已挖）" : ""),
         meta: dug ? "已挖 · 明天刷新" : "金色闪光处按A",
-        target: dug ? null : { kind: "tile", map: s.map, x: s.x, y: s.y, label: s.label + "挖宝" }
+        target: dug ? null : { kind: "dig", map: s.map, x: s.x, y: s.y, label: s.label + "挖宝" }
       });
     });
     actCards.forEach(function (a) {
@@ -21678,15 +21758,28 @@ normalizeGameFields(true); G.stats.dailyClaimed++;
     cancelAutoNav(true); /* 手动点地图 = 接管移动 */
     if (npc && Math.abs(npc.x - G.pos.x) + Math.abs(npc.y - G.pos.y) === 1) { talkTo(npc); return; }
     if (curMapId() === "village" && tx === BASKET_POS.x && ty === BASKET_POS.y &&
-        Math.abs(tx - G.pos.x) + Math.abs(ty - G.pos.y) === 1 &&
-        !G.flags.basket && !G.flags.basketDone) { pickupBasket(); return; }
-    walkToTile(tx, ty, npc);
+        !G.flags.basket && !G.flags.basketDone) {
+      if (Math.abs(tx - G.pos.x) + Math.abs(ty - G.pos.y) === 1) pickupBasket();
+      else startAutoNav({ kind: "basket", map: "village", x: tx, y: ty, label: "老渔的鱼篮" });
+      return;
+    }
+    var digSpot = (typeof DG === "undefined" || !DG) ? digSpotAt(curMapId(), tx, ty) : null;
+    if (digSpot) {
+      startAutoNav({ kind: "dig", map: curMapId(), x: tx, y: ty, label: digSpot.label + "挖宝" });
+      return;
+    }
+    if ((typeof DG === "undefined" || !DG) && tileAt(tx, ty) === "C") {
+      startAutoNav({ kind: "cave", map: curMapId(), x: 11, y: 1, label: "龙窟石门" });
+      return;
+    }
+    var tapOk = walkToTile(tx, ty, npc);
+    if (!tapOk) toast(npc ? "找不到去" + npc.name + "的路，先手动走近一点" : "那里走不过去");
     if (!npc && Math.abs(tx - G.pos.x) + Math.abs(ty - G.pos.y) === 1) {
       var ch = tileAt(tx, ty);
       if (typeof DG !== "undefined" && DG) {
         G.pos.dir = tx > G.pos.x ? "right" : tx < G.pos.x ? "left" : ty > G.pos.y ? "down" : "up";
         dungeonInteract();
-      } else if (ch === "S" || ch === "D" || ch === "C") {
+      } else if (ch === "S" || ch === "D" || ch === "C" || ch === "W") {
         G.pos.dir = tx > G.pos.x ? "right" : tx < G.pos.x ? "left" : ty > G.pos.y ? "down" : "up";
         interact();
       }
@@ -23290,6 +23383,64 @@ Object.assign(TW_PHRASES, {"复制对战码": "複製對戰碼", "各属性大�
     "收服野生怪组队，血越低几率越高（现有 ": "收服野生怪組隊，血越低機率越高（現有 ",
     "完成上面「下一个新系统」的条件后，每日任务在这里开启。": "完成上面「下一個新系統」的條件後，每日任務在這裡開啟。"
   });
+  /* 自动寻路统一目标新文案（目标栏/提示/大地图） */
+  Object.assign(EN, {"当前目标：": "Current goal: ", "先找训练家小飞": "Find Trainer Xiaofei first",
+    "先找幽灵小王子": "Find the Ghost Prince first",
+    "先帮老渔找鱼篮（西边森林）": "Find Lao Yu's fish basket first (west forest)",
+    "先找渔夫老渔": "Find Fisher Lao Yu first",
+    "碎片齐了，还差印记 ": "Shards complete; sigils ", "/7：下一馆": "/7 — next gym: ",
+    "继续挑战道馆（印记 ": "Keep challenging gyms (sigils ", "/7）：下一馆": "/7) — next gym: ",
+    "去火山岛北祭坛打魔龙残魂": "Fight the Dragon Remnant at the north altar of Ember Isle",
+    "先打残魂道馆馆主熔心（天空城东传送门）": "Beat Remnant Gym Leader Rongxin first (east portal of Sky City)",
+    "自由探索，或点工具栏「二周目」再来一轮": "Explore freely, or tap New Game+ in the toolbar for another run",
+    "的传送门": " portal", "）· 传送门": ") · portal ", "（在": " (in ",
+    "找不到去": "No path to ", "的路，先手动走近一点再试自动前往": " — walk closer, then try Auto-Go again",
+    "的路，先手动走近一点": " — walk closer first",
+    "那里走不过去": "You can't walk there",
+    "秘境里不能自动前往，先退出秘境": "Auto-Go doesn't work in the Rift — exit first",
+    "火山岛传送门还封着，打败魔龙后开启": "The Ember Isle portal is sealed — beat the dragon first",
+    "这个埋宝点已经挖过啦，明天再来": "This dig spot is already dug — come back tomorrow",
+    "步数攒够啦，去任务面板领奖励": "Steps done — claim your reward in Quests",
+    "到啦，在附近草丛走动就能遇见今日稀有精灵": "You're here — walk in the nearby grass to meet today's rare Spirit",
+    "暂无可达路线": "No reachable route right now"});
+  Object.assign(JA, {"当前目标：": "現在の目標：", "先找训练家小飞": "まずトレーナーの小飛を探そう",
+    "先找幽灵小王子": "まず幽霊王子を探そう",
+    "先帮老渔找鱼篮（西边森林）": "まず老漁の魚かごを探そう（西の森）",
+    "先找渔夫老渔": "まず漁師の老漁を探そう",
+    "碎片齐了，还差印记 ": "欠片はそろった。印 ", "/7：下一馆": "/7 — 次のジム：",
+    "继续挑战道馆（印记 ": "ジム挑戦を続けよう（印 ", "/7）：下一馆": "/7）— 次のジム：",
+    "去火山岛北祭坛打魔龙残魂": "火山島北の祭壇で魔竜の残魂と戦おう",
+    "先打残魂道馆馆主熔心（天空城东传送门）": "まず残魂ジムリーダーの熔心に勝とう（天空城東ポータル）",
+    "自由探索，或点工具栏「二周目」再来一轮": "自由に探索するか、ツールバーの「2周目」でもう一回",
+    "的传送门": "へのポータル", "）· 传送门": "）・ポータル", "（在": "（",
+    "找不到去": "道が見つからない：", "的路，先手动走近一点再试自动前往": " — 近づいてから自動移動を試そう",
+    "的路，先手动走近一点": " — まず近づこう",
+    "那里走不过去": "そこへは歩けない",
+    "秘境里不能自动前往，先退出秘境": "秘境では自動移動できない。まず出よう",
+    "火山岛传送门还封着，打败魔龙后开启": "火山島ポータルは封印中。魔竜を倒すと開く",
+    "这个埋宝点已经挖过啦，明天再来": "この埋宝ポイントは掘り済み。また明日",
+    "步数攒够啦，去任务面板领奖励": "歩数達成。クエストで報酬を受け取ろう",
+    "到啦，在附近草丛走动就能遇见今日稀有精灵": "着いた。近くの草むらを歩くと今日のレア精霊に会える",
+    "暂无可达路线": "今は行ける道がない"});
+  Object.assign(TW_PHRASES, {"当前目标：": "目前目標：", "先找训练家小飞": "先找訓練家小飛",
+    "先找幽灵小王子": "先找幽靈小王子",
+    "先帮老渔找鱼篮（西边森林）": "先幫老漁找魚籃（西邊森林）",
+    "先找渔夫老渔": "先找漁夫老漁",
+    "碎片齐了，还差印记 ": "碎片齊了，還差印記 ", "/7：下一馆": "/7：下一館",
+    "继续挑战道馆（印记 ": "繼續挑戰道館（印記 ", "/7）：下一馆": "/7）：下一館",
+    "去火山岛北祭坛打魔龙残魂": "去火山島北祭壇打魔龍殘魂",
+    "先打残魂道馆馆主熔心（天空城东传送门）": "先打殘魂道館館主熔心（天空城東傳送門）",
+    "自由探索，或点工具栏「二周目」再来一轮": "自由探索，或點工具列「二周目」再來一輪",
+    "的传送门": "的傳送門", "）· 传送门": "）· 傳送門", "（在": "（在",
+    "找不到去": "找不到去", "的路，先手动走近一点再试自动前往": "的路，先手動走近一點再試自動前往",
+    "的路，先手动走近一点": "的路，先手動走近一點",
+    "那里走不过去": "那裡走不過去",
+    "秘境里不能自动前往，先退出秘境": "秘境裡不能自動前往，先退出秘境",
+    "火山岛传送门还封着，打败魔龙后开启": "火山島傳送門還封著，打敗魔龍後開啟",
+    "这个埋宝点已经挖过啦，明天再来": "這個埋寶點已經挖過啦，明天再來",
+    "步数攒够啦，去任务面板领奖励": "步數攢夠啦，去任務面板領獎勵",
+    "到啦，在附近草丛走动就能遇见今日稀有精灵": "到啦，在附近草叢走動就能遇見今日稀有精靈",
+    "暂无可达路线": "暫無可達路線"});
   /* 上面及此前所有后加词条都要进索引，子串扫描才生效 */
   INDEX.en = buildIndex(EN); INDEX.ja = buildIndex(JA); INDEX.tw = buildIndex(TW_PHRASES);
   /* 后加词条补齐后整页重译一次：静态文案（玩法说明等）首轮翻译时
