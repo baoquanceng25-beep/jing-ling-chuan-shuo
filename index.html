@@ -15475,15 +15475,33 @@ say("村长爷爷", "北山<b>魔龙</b>夺走了<b>传说之心</b>，它碎成
   }
 
   /* ---------- battle ---------- */
+  /* 图名一致：敌方显示名必须和当前形态图同一阶段。
+     怪：0=原名，1=大+短名，2=分支名（与收服后 evoTitle 同一套）；
+     精灵：0/1=EVO_TITLES，2=分支名；热梗精灵不进化，永远原名原图。 */
+  function monsterStageName(kind, stage, branch) {
+    var base = MONSTER_BASE[kind] || {};
+    if (stage >= 2)
+      return (MONSTER_BRANCH_NAMES[kind] ||
+        ["王·" + (MONSTER_SHORT[kind] || base.name), "狂·" + (MONSTER_SHORT[kind] || base.name)])[branch === 1 ? 1 : 0];
+    if (stage === 1) return "大" + (MONSTER_SHORT[kind] || base.name || kind);
+    return base.name || kind;
+  }
+  function catStageName(cat, stage, branch) {
+    if (!cat) return "";
+    if (isMemeCat(cat)) return cat.name;
+    if (stage >= 2 && CAT_BRANCHES[cat.id]) return CAT_BRANCHES[cat.id][branch === 1 ? 1 : 0].name;
+    return (EVO_TITLES[cat.id] || [cat.name, cat.name, cat.name])[stage] || cat.name;
+  }
   function makeMonster(kind, lv) {
     var b = MONSTER_BASE[kind];
-    return { kind: kind, name: b.name, type: b.type, lv: lv,
+    var stage = lv >= EVO_LEVELS.monster[1] ? 2 : lv >= EVO_LEVELS.monster[0] ? 1 : 0;
+    var branch = Math.random() < 0.5 ? 0 : 1;
+    return { kind: kind, name: monsterStageName(kind, stage, branch), type: b.type, lv: lv,
              hp: Math.round(b.hp * (1 + (lv - 1) * 0.16)),
              maxHp: Math.round(b.hp * (1 + (lv - 1) * 0.16)),
              atk: Math.round(b.atk + (lv - 1) * 1.9),
              xp: xpRewardFor(lv), gold: goldRewardFor(lv), spriteCat: null, shiny: false,
-             spriteEvo: lv >= EVO_LEVELS.monster[1] ? 2 : lv >= EVO_LEVELS.monster[0] ? 1 : 0,
-             spriteBranch: Math.random() < 0.5 ? 0 : 1 };
+             spriteEvo: stage, spriteBranch: branch };
   }
   function pickWild() {
     var zone = zoneAt(G.pos.x, G.pos.y);
@@ -15614,18 +15632,19 @@ say("村长爷爷", "北山<b>魔龙</b>夺走了<b>传说之心</b>，它碎成
     var mon;
     if (kind.indexOf("cat:") === 0) {
       var wcat = CATS.filter(function (c) { return c.id === kind.slice(4); })[0] || CATS[8];
-      mon = { kind: "cat", catIdx: CATS.indexOf(wcat), name: wcat.name, type: wcat.type, lv: lv,
+      var wStage = lv >= EVO_LEVELS.cat[1] ? 2 : lv >= EVO_LEVELS.cat[0] ? 1 : 0;
+      var wBranch = Math.random() < 0.5 ? 0 : 1;
+      mon = { kind: "cat", catIdx: CATS.indexOf(wcat), name: catStageName(wcat, wStage, wBranch), type: wcat.type, lv: lv,
               hp: Math.round(wcat.hp * (1 + (lv - 1) * 0.13)),
               maxHp: Math.round(wcat.hp * (1 + (lv - 1) * 0.13)),
               atk: Math.round(wcat.atk + (lv - 1) * 1.9),
               xp: xpRewardFor(lv, 1.15), gold: goldRewardFor(lv, 1.15), spriteCat: wcat,
-              spriteEvo: lv >= EVO_LEVELS.cat[1] ? 2 : lv >= EVO_LEVELS.cat[0] ? 1 : 0,
-              spriteBranch: Math.random() < 0.5 ? 0 : 1, shiny: false };
+              spriteEvo: wStage, spriteBranch: wBranch, shiny: false };
     } else mon = makeMonster(kind, lv);
     if (isRare) {
       mon.rare = true;
       if (isDailyRare) mon.dailyRare = true;
-      mon.name = "★稀有·" + (mon.spriteCat ? mon.spriteCat.name : mon.name);
+      mon.name = "★稀有·" + mon.name;
       mon.xp = Math.round(mon.xp * 1.5);
     }
     if (Math.random() < (isRare ? 1 / 6 : 1 / 32)) {
@@ -15638,7 +15657,7 @@ say("村长爷爷", "北山<b>魔龙</b>夺走了<b>传说之心</b>，它碎成
     if (mon.spriteCat && REGION_VARIANTS[zone] && Math.random() < 0.25) {
       mon.variant = REGION_VARIANTS[zone][0];
       mon.variantHue = REGION_VARIANTS[zone][1];
-      mon.name = mon.variant + "变种·" + mon.spriteCat.name;
+      mon.name = mon.variant + "变种·" + catStageName(mon.spriteCat, mon.spriteEvo, mon.spriteBranch);
       mon.xp = Math.round(mon.xp * 1.3);
     }
     return mon;
@@ -15726,18 +15745,23 @@ G.enemy = enemy;
     var rivalIdxByStarter = { 1: 4, 3: 1, 4: 3 };
     var rivalCat = CATS[rivalIdxByStarter[G.catIdx] != null ? rivalIdxByStarter[G.catIdx] : (G.catIdx + 1) % CATS.length];
     var lv = rematch ? Math.min(44, 14 + G.flags.rematches * 4) : 10;
-    var enemy = { kind: "cat", name: "小飞的" + rivalCat.name, type: rivalCat.type, lv: lv,
+    var tStage = lv >= EVO_LEVELS.cat[1] ? 2 : lv >= EVO_LEVELS.cat[0] ? 1 : 0;
+    var tBranch = Math.random() < 0.5 ? 0 : 1;
+    var enemy = { kind: "cat", name: "小飞的" + catStageName(rivalCat, tStage, tBranch), type: rivalCat.type, lv: lv,
       hp: Math.round(rivalCat.hp * (1 + (lv - 1) * 0.13)),
       maxHp: Math.round(rivalCat.hp * (1 + (lv - 1) * 0.13)),
       atk: Math.round(rivalCat.atk + (lv - 1) * 1.9),
       xp: xpRewardFor(lv, rematch ? 1.6 : 2.4), gold: goldRewardFor(lv, rematch ? 1.3 : 1.8),
-      spriteCat: rivalCat, spriteEvo: lv >= EVO_LEVELS.cat[1] ? 2 : lv >= EVO_LEVELS.cat[0] ? 1 : 0, spriteBranch: Math.random() < 0.5 ? 0 : 1 };
+      spriteCat: rivalCat, spriteEvo: tStage, spriteBranch: tBranch };
     enterBattle(enemy, { type: rematch ? "rematch" : "trainer", label: "训练家对战",
       runable: false,
       intro: "训练家小飞派出了<b>" + enemy.name + "</b>（" + enemy.type + "属性 Lv." + lv + "）！" });
   }
   function startGhostBattle() {
     var enemy = makeMonster("ghost", 16);
+    /* 幽灵小王子是固定角色：用未进化原图，图名与地图形象/对话一致，
+       不随 Lv.16 自动换一段进化图。 */
+    enemy.spriteEvo = 0; enemy.name = "幽灵小王子";
     enemy.xp = xpRewardFor(16, 2.2); enemy.gold = goldRewardFor(16, 1.6);
     enterBattle(enemy, { type: "ghost", label: "森林空地 · 守关战", runable: true,
       intro: "<b>幽灵小王子</b>（幽灵属性 Lv." + enemy.lv + "）飘了起来，传说碎片在它脖子上闪闪发光！" });
@@ -15747,7 +15771,7 @@ G.enemy = enemy;
     var enemy = makeMonster(gym.kind, gym.lv + (rematch ? 4 : 0));
     enemy.hp = enemy.maxHp = Math.round(enemy.maxHp * 1.85);
     enemy.atk += 8;
-    enemy.name = gym.leader + "的" + MONSTER_BASE[gym.kind].name;
+    enemy.name = gym.leader + "的" + enemy.name;
     enemy.xp = xpRewardFor(enemy.lv, rematch ? 1.6 : 3.2);
     enemy.gold = goldRewardFor(enemy.lv, rematch ? 1.2 : 2);
     enterBattle(enemy, { type: rematch ? "gymRematch" : "gym", gymIdx: gymIdx,
@@ -15761,7 +15785,7 @@ G.enemy = enemy;
     var enemy = makeMonster("phoenix", lv);
     enemy.hp = enemy.maxHp = Math.round(enemy.maxHp * 1.95);
     enemy.atk += 10;
-    enemy.name = "熔心的" + MONSTER_BASE.phoenix.name;
+    enemy.name = "熔心的" + enemy.name;
     enemy.xp = xpRewardFor(lv, rematch ? 1.8 : 3.4);
     enemy.gold = goldRewardFor(lv, rematch ? 1.4 : 2.2);
     enterBattle(enemy, { type: "emberGym", label: "残魂道馆" + (rematch ? " · 切磋" : " · 残魂战"),
@@ -15785,11 +15809,13 @@ G.enemy = enemy;
     var rivalPool = CATS.filter(function (c) { return !c.hidden; });
     var rivalCat = rivalPool[Math.floor(Math.random() * rivalPool.length)];
     var lv = Math.max(5, Math.min(50, rec.lv || 12));
-    var enemy = { kind: "cat", name: rec.name + "的" + rivalCat.name, type: rivalCat.type, lv: lv,
+    var fStage = lv >= EVO_LEVELS.cat[1] ? 2 : lv >= EVO_LEVELS.cat[0] ? 1 : 0;
+    var fBranch = Math.random() < 0.5 ? 0 : 1;
+    var enemy = { kind: "cat", name: rec.name + "的" + catStageName(rivalCat, fStage, fBranch), type: rivalCat.type, lv: lv,
       hp: Math.round(rivalCat.hp * (1 + (lv - 1) * 0.14)),
       maxHp: Math.round(rivalCat.hp * (1 + (lv - 1) * 0.14)),
       atk: Math.round(rivalCat.atk + (lv - 1) * 1.9),
-      xp: xpRewardFor(lv, 1.2), gold: goldRewardFor(lv, 1.2), spriteCat: rivalCat, spriteEvo: lv >= EVO_LEVELS.cat[1] ? 2 : lv >= EVO_LEVELS.cat[0] ? 1 : 0, spriteBranch: Math.random() < 0.5 ? 0 : 1, shiny: false };
+      xp: xpRewardFor(lv, 1.2), gold: goldRewardFor(lv, 1.2), spriteCat: rivalCat, spriteEvo: fStage, spriteBranch: fBranch, shiny: false };
     enterBattle(enemy, { type: "friend", label: "模拟对战 · " + rec.name, runable: true,
       intro: "用旧版战绩码模拟出<b>" + esc(rec.name) + "</b>的伙伴（" + enemy.type + "属性 Lv." + lv + "），来一场模拟对战！" });
   }
@@ -15815,7 +15841,8 @@ G.enemy = enemy;
     enemy.hp = enemy.maxHp = Math.round(enemy.maxHp * 1.95);
     enemy.atk += 12;
     enemy.spriteBranch = 1; /* 灭世魔龙形态 */
-    if (G.ngPlus > 0) enemy.name = "魔龙表哥 · 复仇者";
+    /* 最终 Boss 用二段分支1「灭世魔龙」形态图，名字同步用进化名，图名一致 */
+    enemy.name = G.ngPlus > 0 ? "灭世魔龙表哥 · 复仇者" : "灭世魔龙 · 北山霸主";
     enemy.xp = xpRewardFor(bossLv, 4); enemy.gold = goldRewardFor(bossLv, 3);
     enterBattle(enemy, { type: "boss", label: "龙窟 · 最终决战", runable: false,
       intro: "<b>" + (G.ngPlus > 0 ? "魔龙表哥" : "魔龙") + "</b>（Lv." + bossLv + "）睁开了眼睛：「传说印记的力气我也吸了不少，群精灵集结也打不过我！」小心它半血后发狂，灭世龙息更密更疼。" });
@@ -17863,8 +17890,8 @@ $("ngPlusBtn").style.display = "";
       * (e.boss ? 2.5 : 1));
     enemy.gold = Math.round(enemy.gold * (1 + depth * 0.12) * dungeonRewardMult() * (e.boss ? 2.5 : 1));
     enemy.spriteEvo = e.boss || e.lv >= 36 ? 2 : e.lv >= 16 ? 1 : 0;
-    if (e.boss) enemy.name = "秘境守卫 · " + MONSTER_BASE[e.kind].name;
-    else if (depth >= 10) enemy.name = "秘境" + MONSTER_BASE[e.kind].name;
+    if (e.boss) enemy.name = "秘境守卫 · " + monsterStageName(e.kind, enemy.spriteEvo, enemy.spriteBranch);
+    else if (depth >= 10) enemy.name = "秘境" + monsterStageName(e.kind, enemy.spriteEvo, enemy.spriteBranch);
     heldDir = null; autoPath = [];
     enterBattle(enemy, {
       type: e.boss ? "dungeonBoss" : "dungeon", enemyId: e.id, boss: e.boss,
@@ -21981,8 +22008,9 @@ normalizeGameFields(true); G.stats.dailyClaimed++;
     var kind = kinds[(floor - 1) % kinds.length];
     var base = MONSTER_BASE[kind] || { name: "试炼怪", type: "一般", hp: 90, atk: 12 };
     var hp = Math.round((base.hp || 90) * (1 + floor * 0.22));
-    return { kind: kind, name: base.name || "试炼怪", type: base.type || "一般",
-             lv: 5 + floor * 2, hp: hp, maxHp: hp,
+    var tLv = 5 + floor * 2;
+    return { kind: kind, name: monsterStageName(kind, tLv >= 36 ? 2 : tLv >= 16 ? 1 : 0, 0),
+             type: base.type || "一般", lv: tLv, hp: hp, maxHp: hp,
              atk: Math.round((base.atk || 12) * (1 + floor * 0.16)) };
   }
   /* 试炼塔自动战斗：进塔默认自动打（自动选招、自动三选一增益、
@@ -22329,7 +22357,7 @@ normalizeGameFields(true); G.stats.dailyClaimed++;
       enterBattle({ kind: "cat", catIdx: idx, name: cat.name, type: cat.type, lv: lv,
         hp: Math.round(cat.hp * (1 + (lv - 1) * 0.13)), maxHp: Math.round(cat.hp * (1 + (lv - 1) * 0.13)),
         atk: Math.round(cat.atk + (lv - 1) * 1.9), xp: xpRewardFor(lv, 2), gold: goldRewardFor(lv, 2),
-        spriteCat: cat, spriteEvo: 1, shiny: true, rare: true },
+        spriteCat: cat, spriteEvo: 0, shiny: true, rare: true }, /* 隐藏传说用原图，图名一致 */
         { type: "wild", label: "星光下 · 隐藏传说", runable: true,
           intro: "星光里走出一只<b>星眠</b>（光属性 Lv." + lv + "），尾巴扫过的地方亮起小星星！" });
       return true;
@@ -23441,6 +23469,28 @@ Object.assign(TW_PHRASES, {"复制对战码": "複製對戰碼", "各属性大�
     "步数攒够啦，去任务面板领奖励": "步數攢夠啦，去任務面板領獎勵",
     "到啦，在附近草丛走动就能遇见今日稀有精灵": "到啦，在附近草叢走動就能遇見今日稀有精靈",
     "暂无可达路线": "暫無可達路線"});
+  /* 一段进化怪名「大X」四语言（图名一致改名后新增） */
+  Object.assign(EN, {"大史莱姆": "Big Slime", "大蘑菇怪": "Big Mushroom Monster", "大小蝙蝠": "Big Bat",
+    "大南瓜怪": "Big Pumpkin Monster", "大幽灵": "Big Ghost", "大骷髅兵": "Big Skeleton Soldier",
+    "大毒蜘蛛": "Big Poison Spider", "大石头巨人": "Big Stone Giant", "大暗影法师": "Big Shadow Mage",
+    "大魔龙": "Big Demon Dragon", "大雪人": "Big Snowman", "大小企鹅": "Big Little Penguin",
+    "大螃蟹": "Big Crab", "大粉水母": "Big Pink Jellyfish", "大水晶怪": "Big Crystal Monster",
+    "大洞穴菇": "Big Cave Mushroom", "大毒蝎": "Big Scorpion", "大凤凰": "Big Phoenix",
+    "大云鲸": "Big Cloud Whale"});
+  Object.assign(JA, {"大史莱姆": "大きなスライム", "大蘑菇怪": "大きなキノコモンスター", "大小蝙蝠": "大きなコウモリ",
+    "大南瓜怪": "大きなカボチャモンスター", "大幽灵": "大きな幽霊", "大骷髅兵": "大きなスケルトン兵",
+    "大毒蜘蛛": "大きな毒グモ", "大石头巨人": "大きな石巨人", "大暗影法师": "大きな影魔術師",
+    "大魔龙": "大きな魔竜", "大雪人": "大きな雪だるま", "大小企鹅": "大きな子ペンギン",
+    "大螃蟹": "大きなガニ", "大粉水母": "大きなピンククラゲ", "大水晶怪": "大きな水晶モンスター",
+    "大洞穴菇": "大きな洞窟キノコ", "大毒蝎": "大きな毒サソリ", "大凤凰": "大きな鳳凰",
+    "大云鲸": "大きな雲クジラ"});
+  Object.assign(TW_PHRASES, {"大史莱姆": "大史萊姆", "大蘑菇怪": "大蘑菇怪", "大小蝙蝠": "大小蝙蝠",
+    "大南瓜怪": "大南瓜怪", "大幽灵": "大幽靈", "大骷髅兵": "大骷髏兵",
+    "大毒蜘蛛": "大毒蜘蛛", "大石头巨人": "大石頭巨人", "大暗影法师": "大暗影法師",
+    "大魔龙": "大魔龍", "大雪人": "大雪人", "大小企鹅": "大小企鵝",
+    "大螃蟹": "大螃蟹", "大粉水母": "大粉水母", "大水晶怪": "大水晶怪",
+    "大洞穴菇": "大洞穴菇", "大毒蝎": "大毒蠍", "大凤凰": "大鳳凰",
+    "大云鲸": "大雲鯨"});
   /* 上面及此前所有后加词条都要进索引，子串扫描才生效 */
   INDEX.en = buildIndex(EN); INDEX.ja = buildIndex(JA); INDEX.tw = buildIndex(TW_PHRASES);
   /* 后加词条补齐后整页重译一次：静态文案（玩法说明等）首轮翻译时
@@ -23884,8 +23934,8 @@ body.lang-en .tt-ic{font-size:var(--fs-s);letter-spacing:-.5px}
   }
   function buildStandalone(source, assetMap, licenseText) {
     var html = source;
-    html = html.replace(/]*>\s*/g, "");
-    html = html.replace(/]*>\s*/g, "");
+    html = html.replace(/<meta property="og:image"[^>]*>\s*/g, "");
+    html = html.replace(/<meta name="twitter:image"[^>]*>\s*/g, "");
 
     var cssOnly = {
       "assets/cover-final.webp": "--share-cover-final",
