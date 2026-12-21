@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
 <meta name="color-scheme" content="light" />
 <link rel="icon" href="data:," />
@@ -4539,12 +4540,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <button class="tool-btn" id="partyBtn"><span class="tool-ic ic-party" data-no-i18n aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#2b2b3a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="8" r="2.4" fill="#fff"/><circle cx="12" cy="5.5" r="2.4" fill="#fff"/><circle cx="17" cy="8" r="2.4" fill="#fff"/><path d="M12 11c3.6 0 6.5 2.8 6.5 5.6 0 2-1.6 3.4-3.8 3.4-1 0-1.7-.4-2.7-.4s-1.7.4-2.7.4c-2.2 0-3.8-1.4-3.8-3.4C5.5 13.8 8.4 11 12 11Z" fill="#fff"/></svg></span><span>队伍</span></button>
       <button class="tool-btn" id="dexBtn"><span class="tool-ic ic-dex" data-no-i18n aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#2b2b3a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h13a1 1 0 0 1 1 1v15H6a1 1 0 0 1-1-1Z" fill="#fff"/><path d="M5 17a2 2 0 0 1 2-2h12"/><circle cx="12" cy="10" r="3.2" fill="#ffd23f"/></svg></span><span>图鉴</span></button>
       <button class="tool-btn" id="dailyBtn"><span class="tool-ic ic-daily" data-no-i18n aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#2b2b3a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5" fill="#fff"/><path d="m8.5 13 2.5 2.5 4.5-5" stroke="#2fbf71" stroke-width="2.6"/></svg></span><span>任务</span></button>
+      <button class="tool-btn" id="moreToolsBtn" aria-expanded="false" aria-haspopup="true"><span class="tool-ic ic-more" data-no-i18n aria-hidden="true"><svg viewBox="0 0 24 24" fill="#2b2b3a"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span><span>更多</span></button>
+      <button class="tool-btn" id="settingsBtn"><span class="tool-ic ic-settings" data-no-i18n aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#2b2b3a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.4" fill="#fff"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M6 6l2.1 2.1M15.9 15.9 18 18M18 6l-2.1 2.1M8.1 15.9 6 18" stroke-width="2.6"/></svg></span><span>设置</span></button>
+      <div class="more-tools" id="moreToolsPanel" hidden>
       <button class="tool-btn" id="townBtn" aria-label="小镇：新系统随冒险慢慢解锁"><span class="tool-ic ic-town" data-no-i18n aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#2b2b3a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7" stroke-width="2.6"/><path d="M6.5 9.5V20h11V9.5" fill="#fff"/><path d="M10 20v-5h4v5" fill="#f2a93b"/></svg></span><span>小镇</span></button>
       <button class="tool-btn" id="dungeonBtn" aria-label="传说秘境：随机地牢探索，刷奖励"><span class="tool-ic ic-dungeon" data-no-i18n aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#2b2b3a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" fill="#e9e2ff"/><path d="M12 7a5 5 0 1 1-5 5 3.4 3.4 0 1 0 3.4-3.4" stroke="#7c3aed" stroke-width="2.4"/></svg></span><span>秘境</span></button>
       <button class="tool-btn" id="rankBtn"><span class="tool-ic ic-rank" data-no-i18n aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#2b2b3a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4l11 11M19 4L8 15" stroke="#fff" stroke-width="3"/><path d="m14.5 13.5 4 4M9.5 13.5l-4 4" stroke-width="2.6"/></svg></span><span>对战</span></button>
       <button class="tool-btn" id="achBtn"><span class="tool-ic ic-ach" data-no-i18n aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#2b2b3a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0Z" fill="#fff3c2"/><path d="M7 5H4a3 3 0 0 0 3.4 4M17 5h3a3 3 0 0 1-3.4 4M12 14v3M8.5 20h7M10 17h4l.7 3H9.3Z" fill="#fff3c2"/></svg></span><span>成就</span></button>
       <button class="tool-btn" id="ngPlusToolBtn" aria-label="开启二周目" hidden><span class="tool-ic ic-ng" data-no-i18n aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#2b2b3a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" stroke="#fff" stroke-width="2.8"/><path d="M20 3.5v4h-4" stroke="#fff" stroke-width="2.8"/></svg></span><span>二周目</span></button>
-      <button class="tool-btn" id="settingsBtn"><span class="tool-ic ic-settings" data-no-i18n aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#2b2b3a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.4" fill="#fff"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M6 6l2.1 2.1M15.9 15.9 18 18M18 6l-2.1 2.1M8.1 15.9 6 18" stroke-width="2.6"/></svg></span><span>设置</span></button>
+      </div>
       <span class="env-pill" id="envPill">白天 · 晴</span>
     </div>
     <div class="canvas-wrap">
@@ -4812,8 +4816,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <p class="sub">选一只初始精灵，集齐七枚传说印记，进龙窟打败魔龙。</p>
           <div class="js-hint" id="jsHint">如果按钮点不动，请刷新页面，或换一个浏览器打开再试。</div>
           <div class="lang-row" role="group" aria-label="界面语言"><span class="lang-lab">语言</span><button class="lang-btn" data-no-i18n data-lang="zh-CN">简体中文</button><button class="lang-btn" data-no-i18n data-lang="zh-TW">繁體中文</button><button class="lang-btn" data-no-i18n data-lang="en">English</button><button class="lang-btn" data-no-i18n data-lang="ja">日本語</button></div>
-          <div class="ver-line">精灵传说 · 版本 v1.1.0</div>
+          <div class="ver-line" id="verLine">精灵传说 · 版本 v1.2.0</div>
         </div>
+        <button class="cover-more-btn" id="coverMoreBtn" type="button" aria-expanded="false">更多</button>
         <nav class="menu-list" aria-label="游戏菜单">
           <div class="save-corrupt" id="saveCorruptNote" hidden>存档读不出 · 有存档码点导入恢复</div>
           <div class="save-box" id="saveBox">
@@ -10581,6 +10586,34 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function isDemo() { return saveSlot === "demo"; }
   function activeSaveKey() { return isDemo() ? DEMO_KEY : SAVE_KEY; }
   function saveKeyFor(slot) { return slot === "demo" ? DEMO_KEY : SAVE_KEY; }
+  /* 双备份槽：主存档写坏/被清时从 bak1/bak2 回退恢复。
+     轮换节流：备份超过 60 秒才轮换一格，避免每走一步都写三份；
+     备份缺失时立即补齐，保证任何时刻都有两份可回退。 */
+  var GAME_VERSION = "v1.2.0";
+  function backupKeysFor(slot) { var k = saveKeyFor(slot); return [k + "-bak1", k + "-bak2"]; }
+  function parseSaveRaw(raw) {
+    if (!raw) return null;
+    try { return normalizeSaveData(JSON.parse(raw)); } catch (e) { return null; }
+  }
+  function writeSaveWithBackups(key, json) {
+    var baks = [key + "-bak1", key + "-bak2"];
+    try {
+      var oldRaw = localStorage.getItem(key);
+      var bak1Raw = localStorage.getItem(baks[0]);
+      var bak1 = parseSaveRaw(bak1Raw);
+      var bakAge = bak1 && bak1.savedAt ? Date.now() - bak1.savedAt : Infinity;
+      if (oldRaw && parseSaveRaw(oldRaw) && (bakAge > 60000 || !bak1Raw)) {
+        if (bak1Raw && parseSaveRaw(bak1Raw)) localStorage.setItem(baks[1], bak1Raw);
+        localStorage.setItem(baks[0], oldRaw);
+      }
+      localStorage.setItem(key, json);
+      if (!parseSaveRaw(localStorage.getItem(baks[0]))) localStorage.setItem(baks[0], json);
+      if (!parseSaveRaw(localStorage.getItem(baks[1]))) localStorage.setItem(baks[1], json);
+    } catch (e) {
+      /* 备份写失败不挡主存档：至少把主存档写进去 */
+      localStorage.setItem(key, json);
+    }
+  }
   function serializeGame() {
     syncPartySnapshot();
     return {
@@ -10958,7 +10991,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     if (!normalized) return null;
     var key = slot ? saveKeyFor(slot) : SAVE_KEY;
     try {
-      localStorage.setItem(key, JSON.stringify(normalized));
+      writeSaveWithBackups(key, JSON.stringify(normalized));
       var raw = localStorage.getItem(key);
       var check = raw ? normalizeSaveData(JSON.parse(raw)) : null;
       if (!check) return null;
@@ -10972,7 +11005,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function saveGame() {
     if (!G || !G.started) return false;
     try {
-      localStorage.setItem((G && G.demo) ? DEMO_KEY : activeSaveKey(), JSON.stringify(serializeGame()));
+      writeSaveWithBackups((G && G.demo) ? DEMO_KEY : activeSaveKey(), JSON.stringify(serializeGame()));
       lastSaveOk = true; saveFailWarned = false;
       return true;
     } catch (e) {
@@ -10986,20 +11019,33 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
   /* 默认读正式存档；体验号传 "demo"。标题页、存档码等正式流程都走默认。 */
   function readSave(slot) {
-    try {
-      var raw = localStorage.getItem(saveKeyFor(slot));
-      if (!raw) return null;
-      var data = normalizeSaveData(JSON.parse(raw));
-      if (!data && slot !== "demo") window.__mmSaveCorrupt = true;
-      return data;
-    } catch (e) {
-      if (slot !== "demo") window.__mmSaveCorrupt = true;
-      return null;
+    var key = saveKeyFor(slot);
+    var raw = null;
+    try { raw = localStorage.getItem(key); } catch (e) {}
+    var data = parseSaveRaw(raw);
+    if (data) return data;
+    /* 主存档读不出（损坏/被清）：依次试两个备份槽，恢复成功就写回主槽 */
+    var baks = backupKeysFor(slot);
+    for (var i = 0; i < baks.length; i++) {
+      var bakRaw = null;
+      try { bakRaw = localStorage.getItem(baks[i]); } catch (e2) {}
+      var bak = parseSaveRaw(bakRaw);
+      if (bak) {
+        try { localStorage.setItem(key, bakRaw); } catch (e3) {}
+        window.__mmSaveRecovered = true;
+        window.__mmSaveCorrupt = false;
+        return bak;
+      }
     }
+    if (raw && slot !== "demo") window.__mmSaveCorrupt = true;
+    return null;
   }
   function deleteSave(slot) {
     try {
-      localStorage.removeItem(slot ? saveKeyFor(slot) : activeSaveKey());
+      var key = slot ? saveKeyFor(slot) : activeSaveKey();
+      localStorage.removeItem(key);
+      localStorage.removeItem(key + "-bak1");
+      localStorage.removeItem(key + "-bak2");
       return true;
     } catch (e) { return false; }
   }
@@ -13302,8 +13348,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     var f = viewFactor();
     /* 按实际画出的译文测宽：英文名比中文长，按中文测会溢出名牌 */
     var label = isPlayer ? text : (window.__mmT ? window.__mmT(text) : text);
-    ctx.font = "bold " + Math.round(12.5 * f) + "px 'PingFang SC','Microsoft YaHei',sans-serif";
-    var w = ctx.measureText(label).width + 13 * f, ph = 19 * f;
+    ctx.font = "bold " + Math.round(10.5 * f) + "px 'PingFang SC','Microsoft YaHei',sans-serif";
+    var w = ctx.measureText(label).width + 10 * f, ph = 15.5 * f;
     var cx = sx + TILE / 2 + (isFollower ? TILE * 0.72 : 0);
     /* 名牌粘在头顶：与实体同坐标同帧跟随，不做 HUD 安全区钳制、
        不做互相避让位移——以前钳到顶栏下方/避让跳行，NPC 走动时
@@ -13475,7 +13521,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       var r = drawEntity(e.spr, e.px, e.py, cam, e.dir, e.moving, now,
                          e.npc && e.npc.id === "ghost", !!e.player,
                          e.kind || (e.follower ? "cat" : "npc"));
-      plates.push({ text: e.name, sx: r.sx, sy: r.sy, player: !!e.player, mark: e.mark, follower: !!e.follower });
+      if (e.player || e.follower || e.mark || Math.hypot(e.px - G.pos.px, e.py - G.pos.py) <= 4.5)
+        plates.push({ text: e.name, sx: r.sx, sy: r.sy, player: !!e.player, mark: e.mark, follower: !!e.follower });
       var etx = Math.round(e.px), ety = Math.round(e.py);
       if (tileAt(etx, ety) === ",")
         drawTallGrass((etx - cam.x) * TILE, (ety - cam.y) * TILE, etx, ety, now, true);
@@ -15681,7 +15728,31 @@ function enemySpriteSVG(e) {
     { branch: e.spriteBranch, fusion: e.fusion || null, shiny: !!e.shiny, variantHue: e.variantHue || 0 });
   return monsterSVG(e.kind, e.spriteEvo || 0, e.shiny, { branch: e.spriteBranch });
 }
+var CHALLENGE_TYPES = ["ghost", "gym", "gymRematch", "emberGym", "emberBoss", "boss", "memeDungeon", "dungeonBoss"];
+function partyMaxLv() {
+  return (G && G.party && G.party.length)
+    ? Math.max.apply(null, G.party.map(function (m) { return m.lv || 1; })) : 1;
+}
 function enterBattle(enemy, ctx) {
+  /* 守关/道馆/秘境Boss战前建议等级：队伍最高比对方低 5 级以上先确认，
+     免得 Lv.6 直接撞 Lv.16 守关。确认后带标记重进，不重复弹。 */
+  if (ctx && CHALLENGE_TYPES.indexOf(ctx.type) >= 0 && !ctx._lvConfirmed && G && G.started) {
+    var maxLv = partyMaxLv(), gap = (enemy.lv || 1) - maxLv;
+    var suggestLv = Math.max(1, (enemy.lv || 1) - 2);
+    if (gap >= 5) {
+      runDialogue([say("战前提醒",
+        "对方 <b>Lv." + enemy.lv + "</b>，你的队伍最高 <b>Lv." + maxLv + "</b>，差了 " + gap + " 级。"
+        + "建议队伍最高练到 <b>Lv." + suggestLv + "</b> 以上再打，不然很容易被秒。还要打吗？", "sys")],
+        [{ label: "还是要打", primary: true, fn: function () {
+            ctx._lvConfirmed = true; enterBattle(enemy, ctx); } },
+         { label: "先练练级", fn: function () {
+            if (typeof DG !== "undefined" && DG) DG.graceUntil = performance.now() + 2600;
+            toast("先在附近草丛练级，练到 Lv." + suggestLv + " 左右再来"); } }]);
+      return;
+    }
+    if (ctx.intro && ctx.intro.indexOf("建议等级") < 0)
+      ctx.intro += "（建议等级 Lv." + suggestLv + "+，你最高 Lv." + maxLv + "）";
+  }
 if (enemy.energy == null) enemy.energy = 30;
 if (!ctx || ctx.type !== "versus") scaleEnemyForBattle(enemy);
 enemy.types = enemyTypes(enemy);
@@ -16024,11 +16095,20 @@ function render() {
     ensureSkills(G.party[G.activeIdx]);
     var box = $("skillActions");
     box.innerHTML = "";
+    /* 推荐招：能放的伤害招里预估伤害最高的那招，红框+「推荐」标签只给它 */
+    var recIdx = -1, recEst = -1;
+    if (!lock && e) G.party[G.activeIdx].equipped.forEach(function (sid, i2) {
+      var d2 = SKILL_DEFS[sid];
+      if (!d2 || p.energy < d2.cost) return;
+      if (["dmg", "drain", "debuff", "guard"].indexOf(d2.fx) < 0) return;
+      var est2 = p.atk * d2.mult * skillDamageInfo(sid, d2).total;
+      if (est2 > recEst) { recEst = est2; recIdx = i2; }
+    });
     G.party[G.activeIdx].equipped.forEach(function (skillId, idx) {
       var def = SKILL_DEFS[skillId];
       var btn = document.createElement("button");
-      var ready = def.cost > 0 && p.energy >= def.cost;
-      btn.className = "act " + (def.fx === "dodge" ? "dodge" : def.fx === "heal" || def.fx === "support" ? "heal" : def.cost >= 45 ? "skill" : "attack") + (!lock && ready ? " ready" : "");
+      var ready = idx === recIdx;
+      btn.className = "act " + (def.fx === "dodge" ? "dodge" : def.fx === "heal" || def.fx === "support" ? "heal" : def.cost >= 45 ? "skill" : "attack") + (ready ? " ready" : "");
       btn.disabled = lock || p.energy < def.cost;
       var sub;
       if (!e) {
@@ -16052,12 +16132,14 @@ function render() {
       var ultReady = isUltSkill(skillId) && !G.ultUsed;
       if (isUltSkill(skillId)) sub = (ultReady ? "★大招首次×1.35 · " : "★大招已用 · ") + sub;
       btn.setAttribute("aria-label", def.name + "：" + sub);
-      btn.innerHTML = '<span class="ic">' + (I[def.icon] || I.paw) + '</span><span class="tx"><span class="t">' +
+      btn.innerHTML = (ready ? '<span class="rec-tag" data-no-i18n>' + (window.__mmT ? window.__mmT("推荐") : "推荐") + '</span>' : "")
+        + '<span class="ic">' + (I[def.icon] || I.paw) + '</span><span class="tx"><span class="t">' +
         (ultReady ? "★" : "") + esc(def.name) + '</span><div class="s">' + esc(sub) + '</div></span>';
       btn.addEventListener("click", function () { doAction("skill", idx); });
       box.appendChild(btn);
     });
     $("btnHealItem").disabled = lock || p.fish <= 0 || p.hp >= p.maxHp;
+    $("btnHealItem").style.display = p.fish <= 0 ? "none" : "";
     $("btnHealItem").textContent = "小鱼干×" + p.fish + " 回" + fishHealFor(p);
     var cureBtn = $("btnCure");
     if (cureBtn) {
@@ -16070,12 +16152,14 @@ function render() {
       cureBtn.textContent = cureLocked ? "状态药×" + cureTotal
         : pst ? "解" + STATUS_DEFS[pst.id].name + "×" + cureCountFor(pst.id)
         : "状态药×" + cureTotal;
+      cureBtn.style.display = cureTotal <= 0 ? "none" : "";
     }
     var runable = !!(G.battleCtx && G.battleCtx.runable);
     $("btnRun").disabled = lock || !runable;
     $("btnRun").textContent = runable ? "逃跑" : "不能逃";
     var capOk = canCapture();
     $("btnCapture").disabled = lock || !capOk || p.balls <= 0 || G.party.length >= 6;
+    $("btnCapture").style.display = p.balls <= 0 ? "none" : "";
     $("btnCapture").textContent = !capOk ? "不能收服" :
       G.party.length >= 6 ? "队伍满了" :
       "鱼干球×" + p.balls + " 收服 " + Math.round(captureChance() * 100) + "%";
@@ -18674,7 +18758,8 @@ $("ngPlusBtn").style.display = "";
       var r = drawEntity(e.spr, e.px, e.py, cam, e.dir, e.moving, now,
                          e.foe && e.foe.kind === "ghost", !!e.player,
                          e.kind || (e.follower ? "cat" : "foe"));
-      plates.push({ text: e.name, sx: r.sx, sy: r.sy, player: !!e.player, mark: e.mark, follower: !!e.follower });
+      if (e.player || e.follower || e.mark || Math.hypot(e.px - G.pos.px, e.py - G.pos.py) <= 4.5)
+        plates.push({ text: e.name, sx: r.sx, sy: r.sy, player: !!e.player, mark: e.mark, follower: !!e.follower });
     });
     /* 秘境暗角：以玩家为中心的光圈，边缘压暗但不挡路 */
     var pcx = (G.pos.px + 0.5 - cam.x) * TILE, pcy = (G.pos.py + 0.5 - cam.y) * TILE;
@@ -21133,7 +21218,7 @@ normalizeGameFields(true); G.stats.dailyClaimed++;
     saveSlot = "main";
     applySaveData(data);
     enterWorldFromTitle(null);
-    toast("欢迎回来 · " + objectiveText());
+    toast(window.__mmSaveRecovered ? "存档已从备份恢复，欢迎回来" : "欢迎回来"); window.__mmSaveRecovered = false;
   }
     function toTitle() {
     if (typeof DG !== "undefined" && DG) dungeonAbortToOverworld();
@@ -22777,6 +22862,9 @@ var PREF_KEY = "mao-mao-ui-prefs-v1", SAVE_KEY = "mao-mao-da-guai-save-v1";
   Object.assign(EN, {"更多": "More", "领队精灵状态": "Lead Spirit status", "二周目已解锁，点工具栏「↻二周目」开启": "New Game+ unlocked — tap ↻NG+ in the toolbar to start it"});
   Object.assign(JA, {"更多": "その他", "领队精灵状态": "先頭精霊の状態", "二周目已解锁，点工具栏「↻二周目」开启": "2周目解放！ツールバーの「↻2周目」から開始"});
   Object.assign(TW_PHRASES, {"更多": "更多", "领队精灵状态": "領隊精靈狀態", "二周目已解锁，点工具栏「↻二周目」开启": "二周目已解鎖，點工具欄「↻二周目」開啟"});
+  Object.assign(EN, {"收起": "Less", "推荐": "Best", "战前提醒": "Before the fight", "还是要打": "Fight anyway", "先练练级": "Level up first", "建议等级": "Recommended Lv.", "你最高": "your best", "存档已从备份恢复，欢迎回来": "Save restored from backup — welcome back", "已更新到": "Updated to", "有新版": "New version", "，刷新就能玩": " — refresh to play", "刷新": "Refresh"});
+  Object.assign(JA, {"收起": "閉じる", "推荐": "おすすめ", "战前提醒": "戦闘前の注意", "还是要打": "それでも戦う", "先练练级": "先にレベル上げ", "建议等级": "推奨レベル", "你最高": "あなたの最高", "存档已从备份恢复，欢迎回来": "バックアップから復元しました。おかえりなさい", "已更新到": "更新しました", "有新版": "新バージョン", "，刷新就能玩": "。更新して遊ぼう", "刷新": "更新"});
+  Object.assign(TW_PHRASES, {"收起": "收起", "推荐": "推薦", "战前提醒": "戰前提醒", "还是要打": "還是要打", "先练练级": "先練練級", "建议等级": "建議等級", "你最高": "你最高", "存档已从备份恢复，欢迎回来": "存檔已從備份恢復，歡迎回來", "已更新到": "已更新到", "有新版": "有新版", "，刷新就能玩": "，刷新就能玩", "刷新": "刷新"});
   Object.assign(EN, {
     "打赢他拿传说碎片（伙伴 Lv.10，练到 Lv.6–8 更稳）": "Beat him for a Legend Shard (partner Lv.10; Lv.6-8 is safer)",
     "打赢它拿传说碎片（Lv.16，建议第一枚印记后再来）": "Beat it for a Legend Shard (Lv.16; come back after your 1st Sigil)",
@@ -23934,8 +24022,8 @@ body.lang-en .tt-ic{font-size:var(--fs-s);letter-spacing:-.5px}
   }
   function buildStandalone(source, assetMap, licenseText) {
     var html = source;
-    html = html.replace(/<meta property="og:image"[^>]*>\s*/g, "");
-    html = html.replace(/<meta name="twitter:image"[^>]*>\s*/g, "");
+    html = html.replace(/]*>\s*/g, "");
+    html = html.replace(/]*>\s*/g, "");
 
     var cssOnly = {
       "assets/cover-final.webp": "--share-cover-final",
@@ -24468,6 +24556,142 @@ body.fs-xlarge .quest-bar{font-size:13px}
     window.visualViewport.addEventListener("resize", fitStage);
     window.visualViewport.addEventListener("scroll", fitStage);
   }
+})();
+</script>
+
+<style>
+/* ===== 三批减负定版 ===== */
+/* P1 工具栏只留 队伍/图鉴/任务/更多/设置 */
+.toolbar{width:min(40%,430px)}
+.topbar{max-width:calc(60% - 24px)}
+.ic-more{background:#e8e8d8}
+.more-tools{position:absolute;top:calc(100% + 6px);right:0;z-index:30;display:flex;gap:4px;
+  padding:6px;border:2.5px solid #2b2b3a;border-radius:14px;background:rgba(253,253,244,.97);
+  box-shadow:0 4px 0 rgba(43,43,58,.45)}
+.more-tools[hidden]{display:none}
+.more-tools .tool-btn{flex:none;width:58px}
+.more-tools .tool-btn[hidden]{display:none}
+@container game (max-width:760px){.toolbar{width:min(48%,430px)}.topbar{max-width:calc(52% - 24px)}}
+@container game (min-width:1100px){.toolbar{width:min(36%,470px)}}
+/* P1 状态卡压一行：名字+血条+数字 */
+.status-card{display:flex;align-items:center;gap:7px;width:min(252px,44cqw);padding:5px 9px}
+.status-card .nm{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status-card .hp-row{flex:1 1 auto;min-width:44px;margin:0}
+.status-card .sub{flex:none;margin:0;white-space:nowrap}
+.status-card .sub #stFish,.status-card .sub #stAtk{display:none}
+/* P1 战斗技能卡不截断 + 推荐标签 */
+#battleView{--panel-h:clamp(130px,35cqh,172px)}
+.panel .act{position:relative;overflow:visible}
+.panel .act .t{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.2}
+.panel .act .s{display:block;-webkit-line-clamp:unset;line-clamp:unset;overflow:visible;
+  font-size:clamp(10px,1.35cqw,12px);line-height:1.28;overflow-wrap:anywhere}
+.rec-tag{position:absolute;top:-9px;right:6px;z-index:2;background:#ee1515;color:#fff;
+  font-size:10.5px;font-weight:700;line-height:1.5;padding:0 7px;border:2px solid #2b2b3a;border-radius:999px}
+/* P2 封面只留开始/继续，其余收进「更多」二级 */
+#stepMenu:not(.cover-more-open) .menu-list,
+#stepMenu:not(.cover-more-open) .corner-cluster{display:none !important}
+.cover-more-btn{position:absolute;right:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));top:calc(10px + env(safe-area-inset-top,0px));
+  z-index:9;border:2.5px solid #2b2b3a;border-radius:999px;background:rgba(253,253,244,.94);color:#2b2b3a;
+  font-size:13px;font-weight:700;padding:6px 16px;min-height:36px;cursor:pointer;box-shadow:0 3px 0 #2b2b3a}
+.cover-more-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #2b2b3a}
+/* P0 版本号可见 */
+#stepMenu .ver-line{display:block !important;position:absolute;left:12px;right:auto;
+  bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:9;margin:0;
+  font-size:11.5px;font-weight:700;color:#fff;text-shadow:0 1px 4px rgba(10,18,40,.9);white-space:nowrap}
+/* P0 新版刷新提示条 */
+.update-banner{position:absolute;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);
+  z-index:60;display:flex;gap:8px;align-items:center;background:rgba(43,43,58,.96);color:#fdfdf4;
+  border:2.5px solid #fdfdf4;border-radius:999px;padding:7px 8px 7px 16px;font-size:13px;white-space:nowrap;
+  box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.update-banner button{border:2px solid #2b2b3a;border-radius:999px;background:#ffd23f;color:#2b2b3a;
+  font-weight:700;font-size:13px;padding:4px 14px;min-height:32px;cursor:pointer}
+.update-banner .ub-close{background:transparent;color:#fdfdf4;border-color:transparent;padding:4px 8px}
+</style>
+<script>
+(function () {
+  "use strict";
+  var VERSION = "v1.2.0";
+  /* 工具栏「更多」面板 */
+  var moreBtn = document.getElementById("moreToolsBtn");
+  var morePanel = document.getElementById("moreToolsPanel");
+  function setMore(open) {
+    if (!morePanel || !moreBtn) return;
+    morePanel.hidden = !open;
+    moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  if (moreBtn) moreBtn.addEventListener("click", function (e) {
+    e.stopPropagation(); setMore(morePanel.hidden);
+  });
+  if (morePanel) morePanel.addEventListener("click", function (e) {
+    if (e.target.closest && e.target.closest("button")) setMore(false);
+  });
+  document.addEventListener("click", function (e) {
+    if (morePanel && !morePanel.hidden && !(e.target.closest && e.target.closest(".toolbar"))) setMore(false);
+  });
+  /* 封面「更多」二级菜单 */
+  var coverBtn = document.getElementById("coverMoreBtn");
+  var stepMenu = document.getElementById("stepMenu");
+  function setCoverMore(open) {
+    if (!stepMenu || !coverBtn) return;
+    stepMenu.classList.toggle("cover-more-open", open);
+    coverBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    coverBtn.textContent = window.__mmT ? window.__mmT(open ? "收起" : "更多") : (open ? "收起" : "更多");
+  }
+  if (coverBtn) coverBtn.addEventListener("click", function () {
+    setCoverMore(!stepMenu.classList.contains("cover-more-open"));
+  });
+  /* 存档损坏提示在二级菜单里：有提示时自动展开，别让玩家找不到导入 */
+  if (window.__mmSaveCorrupt) setCoverMore(true);
+  /* 版本号 + 新版提示：首次打开新版提示已更新；开着页面时定期查新版 */
+  var VER_KEY = "mao-mao-da-guai-version-seen";
+  function showUpdateBanner(text, withRefresh) {
+    if (document.getElementById("updateBanner")) return;
+    var phone = document.getElementById("phone") || document.body;
+    var bar = document.createElement("div");
+    bar.className = "update-banner"; bar.id = "updateBanner"; bar.setAttribute("role", "status");
+    var span = document.createElement("span"); span.textContent = text; bar.appendChild(span);
+    if (withRefresh) {
+      var btn = document.createElement("button"); btn.type = "button"; btn.textContent = "刷新";
+      btn.addEventListener("click", function () { location.reload(); });
+      bar.appendChild(btn);
+    }
+    var close = document.createElement("button");
+    close.type = "button"; close.className = "ub-close"; close.textContent = "✕";
+    close.setAttribute("aria-label", "关闭提示");
+    close.addEventListener("click", function () { bar.remove(); });
+    bar.appendChild(close);
+    phone.appendChild(bar);
+  }
+  try {
+    var seen = localStorage.getItem(VER_KEY);
+    if (seen && seen !== VERSION) showUpdateBanner("已更新到 " + VERSION, false);
+    localStorage.setItem(VER_KEY, VERSION);
+  } catch (e) {}
+  function verNum(v) {
+    return String(v || "").replace(/^v/, "").split(".").map(function (n) { return parseInt(n, 10) || 0; });
+  }
+  function isNewer(a, b) {
+    var x = verNum(a), y = verNum(b);
+    for (var i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); }
+    return false;
+  }
+  var checking = false;
+  function checkNewVersion() {
+    if (checking || !/^https?:$/.test(location.protocol) || !window.fetch) return;
+    checking = true;
+    fetch(location.pathname + "?_v=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (html) {
+        var m = html && html.match(/GAME_VERSION\s*=\s*"(v[0-9.]+)"/);
+        if (m && isNewer(m[1], VERSION)) showUpdateBanner("有新版 " + m[1] + "，刷新就能玩", true);
+      })
+      .catch(function () {})
+      .then(function () { checking = false; });
+  }
+  setInterval(checkNewVersion, 5 * 60 * 1000);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) checkNewVersion();
+  });
 })();
 </script>
 </body>
