@@ -4489,7 +4489,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script src="https://cdn.jsdelivr.net/gh/baoquanceng25-beep/jing-ling-chuan-shuo@4ea629f5b6748dd96354f5920e89f81ab4eda83c/assets-3.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/baoquanceng25-beep/jing-ling-chuan-shuo@4ea629f5b6748dd96354f5920e89f81ab4eda83c/assets-4.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/baoquanceng25-beep/jing-ling-chuan-shuo@4ea629f5b6748dd96354f5920e89f81ab4eda83c/assets-5.js"></script>
-<script>(function(){var A=window.__A||{},r=document.documentElement.style;if(A["assets/cover-final.webp"])r.setProperty("--share-cover-final",'url("'+A["assets/cover-final.webp"]+'")');if(A["assets/cover-blank.webp"])r.setProperty("--share-cover-blank",'url("'+A["assets/cover-blank.webp"]+'")');if(A["assets/cover-portrait.webp"])r.setProperty("--share-cover-portrait",'url("'+A["assets/cover-portrait.webp"]+'")');})();</script></head>
+<script>(function(){var A=window.__A||{},r=document.documentElement.style;if(A["assets/cover-final.webp"])r.setProperty("--share-cover-final",'url("'+A["assets/cover-final.webp"]+'")');if(A["assets/cover-blank.webp"])r.setProperty("--share-cover-blank",'url("'+A["assets/cover-blank.webp"]+'")');if(A["assets/cover-portrait.webp"])r.setProperty("--share-cover-portrait",'url("'+A["assets/cover-portrait.webp"]+'")');})();</script>
+</head>
 <body>
 <div class="phone" id="phone">
   <div class="boot-loading" id="bootLoading" role="status" aria-label="正在加载">
@@ -4817,7 +4818,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <p class="sub">选一只初始精灵，集齐七枚传说印记，进龙窟打败魔龙。</p>
           <div class="js-hint" id="jsHint">如果按钮点不动，请刷新页面，或换一个浏览器打开再试。</div>
           <div class="lang-row" role="group" aria-label="界面语言"><span class="lang-lab">语言</span><button class="lang-btn" data-no-i18n data-lang="zh-CN">简体中文</button><button class="lang-btn" data-no-i18n data-lang="zh-TW">繁體中文</button><button class="lang-btn" data-no-i18n data-lang="en">English</button><button class="lang-btn" data-no-i18n data-lang="ja">日本語</button></div>
-          <div class="ver-line" id="verLine">精灵传说 · 版本 v1.2.1</div>
+          <div class="ver-line" id="verLine">v1.2.2</div>
         </div>
         <button class="cover-more-btn" id="coverMoreBtn" type="button" aria-expanded="false">更多</button>
         <nav class="menu-list" aria-label="游戏菜单">
@@ -10022,9 +10023,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     $("unlockOverlay").classList.add("show");
     if (typeof SFX !== "undefined" && SFX.quest) SFX.quest();
   }
+  var unlockJustClosed = false;
   function showLockedInfo(id) {
     var def = unlockDef(id);
     if (!def) return;
+    /* 关弹窗的连点/双击落到下层按钮上时不立刻重开（战斗里点自动战斗最常见） */
+    if (unlockJustClosed) return;
     if (unlockShowing && unlockMode === "celebrate") return; /* 解锁庆祝开着时不叠锁定弹窗 */
     unlockShowing = [id]; unlockMode = "locked";
     $("unlockCard").classList.add("locked-mode");
@@ -10041,6 +10045,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function closeUnlockOverlay(go) {
     var ids = unlockShowing || [], mode0 = unlockMode;
     unlockShowing = null; unlockMode = "";
+    unlockJustClosed = true;
+    setTimeout(function () { unlockJustClosed = false; }, 700);
     $("unlockOverlay").classList.remove("show");
     if (mode0 === "celebrate" && ids.length && G) {
       ensureUnlockState();
@@ -10600,7 +10606,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   /* 双备份槽：主存档写坏/被清时从 bak1/bak2 回退恢复。
      轮换节流：备份超过 60 秒才轮换一格，避免每走一步都写三份；
      备份缺失时立即补齐，保证任何时刻都有两份可回退。 */
-  var GAME_VERSION = "v1.2.1";
+  var GAME_VERSION = "v1.2.2";
   function backupKeysFor(slot) { var k = saveKeyFor(slot); return [k + "-bak1", k + "-bak2"]; }
   function parseSaveRaw(raw) {
     if (!raw) return null;
@@ -19683,7 +19689,8 @@ normalizeGameFields(true); G.stats.dailyClaimed++;
     return '<div class="town-menu">' + defs.map(function (d) {
       var locked = d[0] === "tower" ? (typeof extraLocked === "function" && extraLocked("tower"))
         : !isUnlocked(TOWN_TAB_UNLOCK[d[0]]);
-      var cond = locked && unlockDef(d[0]) ? unlockDef(d[0]).cond : "";
+      var condDef = unlockDef(TOWN_TAB_UNLOCK[d[0]] || d[0]);
+      var cond = locked && condDef ? condDef.cond : "";
       return '<button class="town-menu-btn' + (locked ? " locked" : "") + '" data-town-act="menu" data-menu="' + d[0] + '"'
         + ' aria-label="' + d[3] + (locked ? "还没解锁：" + cond : "") + '">'
         + '<span class="tt-ic ' + d[2] + '" aria-hidden="true">' + d[1] + '</span><span class="tt-tx"><b>'
@@ -21840,10 +21847,20 @@ normalizeGameFields(true); G.stats.dailyClaimed++;
   $("ngPlusToolBtn").addEventListener("click", function () { requestNewGamePlus($("ngPlusToolBtn")); });
 
   $("unlockGoBtn").addEventListener("click", function () {
-    unlockAudio(); SFX.select(); closeUnlockOverlay(true);
+    try { unlockAudio(); SFX.select(); } catch (e) {}
+    closeUnlockOverlay(true);
   });
   $("unlockCloseBtn").addEventListener("click", function () {
-    unlockAudio(); SFX.select(); closeUnlockOverlay(false);
+    try { unlockAudio(); SFX.select(); } catch (e) {}
+    closeUnlockOverlay(false);
+  });
+  /* 点弹窗外背景或按 Esc 也能关，战斗里不卡死 */
+  $("unlockOverlay").addEventListener("click", function (e) {
+    if (e.target === $("unlockOverlay")) closeUnlockOverlay(false);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && $("unlockOverlay").classList.contains("show"))
+      closeUnlockOverlay(false);
   });
   document.querySelectorAll(".dpad button[data-dir]").forEach(function (btn) {
     var dir = btn.getAttribute("data-dir");
@@ -23310,6 +23327,8 @@ Object.assign(TW_PHRASES, {"复制对战码": "複製對戰碼", "各属性大�
     var now = Date.now(), last = lastClick.get(btn) || 0;
     /* 二次确认按钮（导入覆盖等）不拦：拦掉会让确认点击看起来没反应 */
     if (btn.id === "demoMenuBtn") { lastClick.set(btn, now); return; }
+    /* 解锁弹窗的知道了/去看看不拦：同一按钮反复开关弹窗，拦掉会看起来关不掉 */
+    if (btn.id === "unlockCloseBtn" || btn.id === "unlockGoBtn") { lastClick.set(btn, now); return; }
     if (btn.dataset && btn.dataset.confirming === "1") { lastClick.set(btn, now); return; }
     if (now - last < 400) { e.preventDefault(); e.stopPropagation(); return; }
     lastClick.set(btn, now);
@@ -24703,11 +24722,85 @@ body.lang-en #startOverlay #stepMenu #newGameBtn{font-size:1.5cqw;letter-spacing
 .ngc-cancel{background:#fff;color:#1d2c4a;box-shadow:0 3px 0 rgba(13,22,44,.55)}
 .ngc-ok{background:#ee1515;color:#fff;box-shadow:0 3px 0 rgba(13,22,44,.55)}
 .ngc-btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(13,22,44,.55)}
+
+/* ===== 封面双按钮同高居中 + 更新提示避标题（v1.2.2） =====
+   此前继续游戏是新游戏两倍宽、整组偏右；现成对排布：同高同基线，
+   宽度约 1.25:1，整组中心对齐画面中心。无存档单按钮不受影响。 */
+#stepMenu.has-save{--pair-main-w:17.5%;--pair-new-w:14%;--pair-gap:1.2%;--pair-h:9%;--pair-bottom:3.9%}
+#startOverlay #stepMenu.has-save .ci-start{
+  left:calc(50% - (var(--pair-main-w) + var(--pair-gap) + var(--pair-new-w)) / 2);
+  transform:none;width:var(--pair-main-w);height:var(--pair-h);
+  bottom:var(--pair-bottom);min-height:44px}
+#startOverlay #stepMenu.has-save .ci-start:active{transform:scale(.97)}
+#startOverlay #stepMenu.has-save #newGameBtn{
+  left:calc(50% - (var(--pair-main-w) + var(--pair-gap) + var(--pair-new-w)) / 2 + var(--pair-main-w) + var(--pair-gap));
+  width:var(--pair-new-w);height:var(--pair-h);bottom:var(--pair-bottom);
+  min-height:44px;font-size:2.15cqw}
+body.lang-ja #startOverlay #stepMenu.has-save #newGameBtn{font-size:1.85cqw}
+body.lang-en #startOverlay #stepMenu.has-save #newGameBtn{font-size:1.65cqw}
+/* 竖版封面：同样成对居中同高 */
+@container game (max-aspect-ratio:1/1){
+  #stepMenu.has-save{--pair-main-w:34%;--pair-new-w:27%;--pair-gap:3%;--pair-h:5.2%;--pair-bottom:4.2%}
+  #startOverlay #stepMenu.has-save #newGameBtn{font-size:3.1cqw}
+  body.lang-ja #startOverlay #stepMenu.has-save #newGameBtn{font-size:2.7cqw}
+  body.lang-en #startOverlay #stepMenu.has-save #newGameBtn{font-size:2.45cqw}
+}
+/* 手机横屏/超宽：固定胶囊尺寸，两钮同高 50px */
+@container game (min-aspect-ratio:161/90){
+  #stepMenu.has-save{--pair-main-w:min(196px,25cqw);--pair-new-w:min(156px,20cqw);--pair-gap:12px;--pair-h:50px}
+  #startOverlay #stepMenu.has-save .ci-start,
+  #startOverlay #stepMenu.has-save #newGameBtn{bottom:var(--ci-bottom,10px)}
+  #startOverlay #stepMenu.has-save #newGameBtn{font-size:min(18px,2.05cqw)}
+  body.lang-ja #startOverlay #stepMenu.has-save #newGameBtn{font-size:min(16px,1.85cqw)}
+  body.lang-en #startOverlay #stepMenu.has-save #newGameBtn{font-size:min(16px,1.65cqw)}
+}
+/* 更新提示改贴左上角，不再横在标题正中 */
+.update-banner{left:calc(12px + env(safe-area-inset-left,0px));right:auto;
+  top:calc(10px + env(safe-area-inset-top,0px));transform:none}
+
+/* ===== 实跑修复（v1.2.2）：封面更多/语言/摘要 + 弹窗按钮 ===== */
+/* 超宽简体换无字底图后，HTML 标题层也要显示（此前只有有存档才显示，
+   新玩家中文封面没标题）；非超宽横屏仍用原图烘焙标题，不受影响 */
+@container game (min-aspect-ratio:161/90){
+  body.lang-zh-cn #stepMenu .ci-title,
+  body:not(.lang-zh-tw):not(.lang-en):not(.lang-ja) #stepMenu .ci-title{display:block}
+  body.lang-zh-cn #stepMenu .ci-sub,
+  body:not(.lang-zh-tw):not(.lang-en):not(.lang-ja) #stepMenu .ci-sub{display:flex}
+  body.lang-zh-cn #stepMenu .cover-i18n [data-l="zh"],
+  body:not(.lang-zh-tw):not(.lang-en):not(.lang-ja) #stepMenu .cover-i18n [data-l="zh"]{display:block}
+}
+/* 「更多」展开后角落簇出现，「收起」下移到簇与语言菜单下方，
+   不再压住玩法/Gameplay/Language（英文簇更宽，左移不够） */
+#stepMenu.cover-more-open .cover-more-btn{top:calc(118px + env(safe-area-inset-top,0px))}
+/* 语言菜单：奶油底深色字，选中红底白字，未选中不再白字看不见 */
+#stepMenu .lang-row{background:rgba(253,253,244,.97)}
+#stepMenu .lang-btn{background:#fff;color:#1d2c4a}
+#stepMenu .lang-btn.on{background:#ee1515;color:#fff}
+/* 展开菜单抬高一截，删除存档不再压左下角版本号 */
+#stepMenu.cover-more-open .menu-list{
+  bottom:calc(38px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+/* 存档摘要允许换行长高、圆角收小，文字不截断；横屏列宽放宽 */
+#stepMenu .save-box .s.cover-save-summary{white-space:normal;overflow:visible;
+  max-height:none;height:auto;border-radius:18px}
+@container game (min-aspect-ratio:1/1){
+  #stepMenu .menu-list{grid-template-columns:156px 1fr 156px}
+}
+@container game (min-aspect-ratio:1/1) and (max-height:560px){
+  #stepMenu .menu-list{grid-template-columns:142px 1fr 142px}
+}
+/* 解锁弹窗压过战斗层，按钮收窄居中不再拉满整卡 */
+#unlockOverlay{z-index:55;pointer-events:auto}
+#unlockOverlay .unlock-card .big-btn,
+#unlockOverlay .unlock-card .ghost-btn{
+  width:min(320px,100%);margin-left:auto;margin-right:auto;display:block}
+/* 对话选项收窄居中，不再两颗各占半屏 */
+.dialogue .choices{justify-content:center}
+.dialogue .choices button{flex:1 1 180px;max-width:330px}
 </style>
 <script>
 (function () {
   "use strict";
-  var VERSION = "v1.2.1";
+  var VERSION = "v1.2.2";
   /* 工具栏「更多」面板 */
   var moreBtn = document.getElementById("moreToolsBtn");
   var morePanel = document.getElementById("moreToolsPanel");
@@ -24737,6 +24830,14 @@ body.lang-en #startOverlay #stepMenu #newGameBtn{font-size:1.5cqw;letter-spacing
   if (coverBtn) coverBtn.addEventListener("click", function () {
     setCoverMore(!stepMenu.classList.contains("cover-more-open"));
   });
+  /* 切语言后「更多/收起」跟着刷新，不留上一语言的 Less/More */
+  document.addEventListener("click", function (e) {
+    if (e.target.closest && e.target.closest("[data-lang]")) {
+      setTimeout(function () {
+        if (stepMenu) setCoverMore(stepMenu.classList.contains("cover-more-open"));
+      }, 30);
+    }
+  });
   /* 存档损坏提示在二级菜单里：有提示时自动展开，别让玩家找不到导入 */
   if (window.__mmSaveCorrupt) setCoverMore(true);
   /* 版本号 + 新版提示：首次打开新版提示已更新；开着页面时定期查新版 */
@@ -24758,10 +24859,15 @@ body.lang-en #startOverlay #stepMenu #newGameBtn{font-size:1.5cqw;letter-spacing
     close.addEventListener("click", function () { bar.remove(); });
     bar.appendChild(close);
     phone.appendChild(bar);
+    /* 「已更新」只是告知：4 秒后自己消失，不一直压着封面；带刷新钮的留着等玩家点 */
+    if (!withRefresh) setTimeout(function () {
+      bar.style.transition = "opacity .35s"; bar.style.opacity = "0";
+      setTimeout(function () { bar.remove(); }, 380);
+    }, 4200);
   }
   try {
     var seen = localStorage.getItem(VER_KEY);
-    if (seen && seen !== VERSION) showUpdateBanner("已更新到 " + VERSION, false);
+    if (seen && seen !== VERSION) showUpdateBanner("已更新到新版", false);
     localStorage.setItem(VER_KEY, VERSION);
   } catch (e) {}
   function verNum(v) {
@@ -24780,7 +24886,7 @@ body.lang-en #startOverlay #stepMenu #newGameBtn{font-size:1.5cqw;letter-spacing
       .then(function (r) { return r.ok ? r.text() : ""; })
       .then(function (html) {
         var m = html && html.match(/GAME_VERSION\s*=\s*"(v[0-9.]+)"/);
-        if (m && isNewer(m[1], VERSION)) showUpdateBanner("有新版 " + m[1] + "，刷新就能玩", true);
+        if (m && isNewer(m[1], VERSION)) showUpdateBanner("有新版，刷新就能玩", true);
       })
       .catch(function () {})
       .then(function () { checking = false; });
